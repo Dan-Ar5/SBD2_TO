@@ -1,4 +1,8 @@
 # Compiled Java files
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
 *.class
 bin/
 
