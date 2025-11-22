@@ -1,4 +1,4 @@
-package com.library.usres.model;
+package com.library.users.model;
 
 public class Role {
     private long roleID;

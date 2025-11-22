@@ -1,4 +1,4 @@
-package com.library.usres.repository;
+package com.library.users.repository;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -6,9 +6,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 import com.library.common.db.DBConnection;
-
-import com.library.usres.model.User;
-import com.library.usres.model.Role;
+import com.library.users.model.Role;
+import com.library.users.model.User;
 
 public class UserRepository {
 
