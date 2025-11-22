@@ -1,0 +1,16 @@
+# Compiled Java files
+*.class
+bin/
+
+# Java JAR files
+*.jar
+lib/
+
+# Visual Studio Code
+.vscode/
+
+# Config files
+*.properties
+
+# File of execute application
+*.bat
