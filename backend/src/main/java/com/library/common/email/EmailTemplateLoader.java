@@ -8,7 +8,7 @@ public class EmailTemplateLoader {
 
     public static String load(String templateName) {
         try {
-            String path = "src/main/java/com/library/common/email/templates/" + templateName;
+            String path = "src/main/templates/" + templateName;
             return new String(Files.readAllBytes(Paths.get(path)));
         } catch (IOException e) {
             throw new RuntimeException("Error loading email template: " + templateName, e);
