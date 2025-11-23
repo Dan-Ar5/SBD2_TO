@@ -12,12 +12,12 @@ public class EmailTemplateLoader {
                     .getResourceAsStream("templates/" + name);
 
             if (is == null)
-                throw new RuntimeException("Template not found: " + name);
+                throw new RuntimeException("Plantilla de correo no encontrada: " + name);
 
             return new String(is.readAllBytes(), StandardCharsets.UTF_8);
 
         } catch (Exception e) {
-            throw new RuntimeException("Error loading template: " + name, e);
+            throw new RuntimeException("Error cargando plantilla de correo: " + e.getMessage());
         }
     }
 
