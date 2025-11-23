@@ -55,9 +55,6 @@ public class EmailService {
             message.setContent(multipart);
 
             Transport.send(message);
-
-            System.out.println("Email enviado a " + to);
-
         } catch (MessagingException e) {
             throw new RuntimeException("Error enviando correo: " + e.getMessage());
         }

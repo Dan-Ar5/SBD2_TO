@@ -1,19 +1,16 @@
 package com.library.common.config;
 
-import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.Properties;
 
 public class Config {
     private static final Properties PROPS = new Properties();
 
-    private static final String CONFIG_FILE = "src/main/resources/application.properties";
-
     static {
-        try (InputStream inputStream = new FileInputStream(CONFIG_FILE)) {
+        try (InputStream inputStream = Config.class.getClassLoader().getResourceAsStream("application.properties")) {
             PROPS.load(inputStream);
         } catch (Exception e) {
-            throw new RuntimeException("Failed to load configuration file: " + CONFIG_FILE, e);
+            throw new RuntimeException("Error loading configuration", e);
         }
     }
 

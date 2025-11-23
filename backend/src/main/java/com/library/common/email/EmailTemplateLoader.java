@@ -1,17 +1,23 @@
 package com.library.common.email;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 public class EmailTemplateLoader {
 
-    public static String load(String templateName) {
+    public static String load(String name) {
         try {
-            String path = "src/main/templates/" + templateName;
-            return new String(Files.readAllBytes(Paths.get(path)));
-        } catch (IOException e) {
-            throw new RuntimeException("Error loading email template: " + templateName, e);
+            InputStream is = EmailTemplateLoader.class
+                    .getClassLoader()
+                    .getResourceAsStream("templates/" + name);
+
+            if (is == null)
+                throw new RuntimeException("Template not found: " + name);
+
+            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+
+        } catch (Exception e) {
+            throw new RuntimeException("Error loading template: " + name, e);
         }
     }
 
