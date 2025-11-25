@@ -10,6 +10,8 @@ public class Book {
     private long categoryId;
     private String coverImage;
     private String description;
+    private String createdAt;
+    private String updatedAt;
 
     // Constructors, getters, and setters
     public Book() {
@@ -68,5 +70,16 @@ public class Book {
     public void setDescription(String description) {
         this.description = description;
     }
-    
+    public String getCreatedAt() {
+        return createdAt;
+    }
+    public void setCreatedAt(String createdAt) {
+        this.createdAt = createdAt;
+    }
+    public String getUpdatedAt() {
+        return updatedAt;
+    }
+    public void setUpdatedAt(String updatedAt) {
+        this.updatedAt = updatedAt;
+    }
 }
