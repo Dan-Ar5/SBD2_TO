@@ -98,7 +98,7 @@ public class CategoryRepository {
         return categories;
     }
 
-    // Find category by name (useful for validation)
+    // Find category by name
     public Category findByName(String name) {
         String query = "SELECT * FROM categories WHERE name = ? LIMIT 1";
         Connection con = DBConnection.getConnection();

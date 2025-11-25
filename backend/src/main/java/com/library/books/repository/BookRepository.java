@@ -120,6 +120,54 @@ public class BookRepository {
         }
         return books;
     }
+    //filter books by title, author or category
+    public List<Book> filter(String title, String author, Long categoryId) {
+        List<Book> books = new ArrayList<>();
+        StringBuilder queryBuilder = new StringBuilder("SELECT * FROM books WHERE 1=1");
+        if (title != null && !title.isEmpty()) {
+            queryBuilder.append(" AND title LIKE ?");
+        }
+        if (author != null && !author.isEmpty()) {
+            queryBuilder.append(" AND author LIKE ?");
+        }
+        if (categoryId != null) {
+            queryBuilder.append(" AND category_id = ?");
+        }
+        String query = queryBuilder.toString();
+        Connection con = DBConnection.getConnection();
+        try (PreparedStatement ps = con.prepareStatement(query)) {
+            int paramIndex = 1;
+            if (title != null && !title.isEmpty()) {
+                ps.setString(paramIndex++, "%" + title + "%");
+            }
+            if (author != null && !author.isEmpty()) {
+                ps.setString(paramIndex++, "%" + author + "%");
+            }
+            if (categoryId != null) {
+                ps.setLong(paramIndex++, categoryId);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Book book = new Book();
+                    book.setBookId(rs.getLong("book_id"));
+                    book.setTitle(rs.getString("title"));
+                    book.setAuthor(rs.getString("author"));
+                    book.setPublisher(rs.getString("publisher"));
+                    book.setPublicationYear(rs.getInt("publication_year"));
+                    book.setIsbn(rs.getString("isbn"));
+                    book.setCategoryId(rs.getLong("category_id"));
+                    book.setCoverImage(rs.getString("cover_image"));
+                    book.setDescription(rs.getString("description"));
+                    book.setCreatedAt(rs.getString("created_at"));
+                    book.setUpdatedAt(rs.getString("updated_at"));
+                    books.add(book);
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error filtering books", e);
+        }
+        return books;
+    }
     
 
 }
