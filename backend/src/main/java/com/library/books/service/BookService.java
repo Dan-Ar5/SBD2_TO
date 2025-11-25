@@ -100,6 +100,26 @@ public class BookService {
         }).toList();
     }
 
+    public BookResponse getBookById(long bookId) {
+        Book book = bookRepository.findById(bookId);
+        if (book != null) {
+            BookResponse response = new BookResponse();
+            response.bookId = book.getBookId();
+            response.title = book.getTitle();
+            response.author = book.getAuthor();
+            response.publisher = book.getPublisher();
+            response.publicationYear = book.getPublicationYear();
+            response.isbn = book.getIsbn();
+            response.categoryId = book.getCategoryId();
+            response.coverImage = book.getCoverImage();
+            response.description = book.getDescription();
+            response.createdAt = book.getCreatedAt();
+            response.updatedAt = book.getUpdatedAt();
+            return response;
+        }
+        return null;
+    }
+
     public List<BookResponse> getAllBooks() {
         List<Book> booksList = bookRepository.findAll();
         return booksList.stream().map(book -> {

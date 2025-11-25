@@ -1,6 +1,7 @@
 package com.library.common.http;
 
 import com.library.auth.controller.AuthController;
+import com.library.books.controller.BookController;
 import com.sun.net.httpserver.HttpContext;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
@@ -27,5 +28,9 @@ public class Router {
         register(server, "/api/auth/change-password", new AuthController());
         register(server, "/api/auth/reset-password", new AuthController());
         register(server, "/api/auth/reset-password/confirm", new AuthController());
+        
+        // Book routes
+        register(server, "/api/books", new BookController());
+        register(server, "/api/books/filter", new BookController());
     }
 }
