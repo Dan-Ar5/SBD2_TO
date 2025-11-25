@@ -6,12 +6,14 @@ import java.util.List;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
+import com.library.auth.security.AuthMiddleware;
 import com.library.books.dto.book.BookResponse;
 import com.library.books.dto.book.CreateUpdateBookWithImageRequest;
 import com.library.books.dto.book.FilterBookRequest;
 import com.library.books.service.BookService;
 import com.library.common.http.ApiResponse;
 import com.library.common.http.JsonUtil;
+import com.library.users.model.RoleConstants;
 
 public class BookController implements HttpHandler {
     private final BookService bookService = new BookService();
@@ -19,6 +21,7 @@ public class BookController implements HttpHandler {
     @Override
     public void handle(HttpExchange ex) throws IOException {
         try {
+            AuthMiddleware.requireAuth(ex);
             String path = ex.getRequestURI().getPath();
             String method = ex.getRequestMethod();
 
@@ -98,9 +101,16 @@ public class BookController implements HttpHandler {
     }
 
     private void createBook(HttpExchange ex) throws IOException {
-        CreateUpdateBookWithImageRequest req = JsonUtil.readJson(ex, CreateUpdateBookWithImageRequest.class);
-        bookService.createBook(req);
-        JsonUtil.sendResponse(ex, ApiResponse.success("Libro creado exitosamente", null, 201));
+        try {
+            // Verificar que el usuario tenga rol de ADMIN
+            AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
+            
+            CreateUpdateBookWithImageRequest req = JsonUtil.readJson(ex, CreateUpdateBookWithImageRequest.class);
+            bookService.createBook(req);
+            JsonUtil.sendResponse(ex, ApiResponse.success("Libro creado exitosamente", null, 201));
+        } catch (RuntimeException e) {
+            JsonUtil.sendError(ex, e.getMessage(), 403);
+        }
     }
 
     private void filterBooks(HttpExchange ex) throws IOException {
@@ -119,13 +129,27 @@ public class BookController implements HttpHandler {
     }
 
     private void updateBook(HttpExchange ex, long bookId) throws IOException {
-        CreateUpdateBookWithImageRequest req = JsonUtil.readJson(ex, CreateUpdateBookWithImageRequest.class);
-        bookService.updateBook(bookId, req);
-        JsonUtil.sendResponse(ex, ApiResponse.success("Libro actualizado exitosamente", null, 200));
+        try {
+            // Verificar que el usuario tenga rol de ADMIN
+            AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
+            
+            CreateUpdateBookWithImageRequest req = JsonUtil.readJson(ex, CreateUpdateBookWithImageRequest.class);
+            bookService.updateBook(bookId, req);
+            JsonUtil.sendResponse(ex, ApiResponse.success("Libro actualizado exitosamente", null, 200));
+        } catch (RuntimeException e) {
+            JsonUtil.sendError(ex, e.getMessage(), 403);
+        }
     }
 
     private void deleteBook(HttpExchange ex, long bookId) throws IOException {
-        bookService.deleteBook(bookId);
-        JsonUtil.sendResponse(ex, ApiResponse.success("Libro eliminado exitosamente", null, 200));
+        try {
+            // Verificar que el usuario tenga rol de ADMIN
+            AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
+            
+            bookService.deleteBook(bookId);
+            JsonUtil.sendResponse(ex, ApiResponse.success("Libro eliminado exitosamente", null, 200));
+        } catch (RuntimeException e) {
+            JsonUtil.sendError(ex, e.getMessage(), 403);
+        }
     }
 }

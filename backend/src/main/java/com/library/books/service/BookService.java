@@ -13,6 +13,7 @@ public class BookService {
     private final BookRepository bookRepository = new BookRepository();
 
     public void createBook(CreateUpdateBookWithImageRequest request) {
+        
         Book book = new Book();
             book.setTitle(request.title);
             book.setAuthor(request.author);
