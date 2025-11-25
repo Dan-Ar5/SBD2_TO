@@ -64,6 +64,35 @@ public class BookRepository {
             throw new RuntimeException("Error deleting book", e);
         }
     }
+    //Find a book by ID
+    public Book findById(long bookId) {
+        String query = "SELECT * FROM books WHERE book_id = ? LIMIT 1";
+        Connection con = DBConnection.getConnection();
+        try (PreparedStatement ps = con.prepareStatement(query)) {
+            ps.setLong(1, bookId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    Book book = new Book();
+                    book.setBookId(rs.getLong("book_id"));
+                    book.setTitle(rs.getString("title"));
+                    book.setAuthor(rs.getString("author"));
+                    book.setPublisher(rs.getString("publisher"));
+                    book.setPublicationYear(rs.getInt("publication_year"));
+                    book.setIsbn(rs.getString("isbn"));
+                    book.setCategoryId(rs.getLong("category_id"));
+                    book.setCoverImage(rs.getString("cover_image"));
+                    book.setDescription(rs.getString("description"));
+                    book.setCreatedAt(rs.getString("created_at"));
+                    book.setUpdatedAt(rs.getString("updated_at"));
+                    return book;
+                } else {
+                    return null;
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error fetching book by ID", e);
+        }
+    }
     //Find all books
     public List<Book> findAll() {
         List<Book> books = new ArrayList<>();
