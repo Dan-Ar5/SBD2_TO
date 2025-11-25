@@ -98,25 +98,44 @@ public class CategoryRepository {
         return categories;
     }
 
-    // Find category by name
-    public Category findByName(String name) {
-        String query = "SELECT * FROM categories WHERE name = ? LIMIT 1";
+    // Filter categories by name and/or description
+    public List<Category> filter(String name, String description) {
+        List<Category> categories = new ArrayList<>();
+        StringBuilder queryBuilder = new StringBuilder("SELECT * FROM categories WHERE 1=1");
+        
+        if (name != null && !name.trim().isEmpty()) {
+            queryBuilder.append(" AND name LIKE ?");
+        }
+        
+        if (description != null && !description.trim().isEmpty()) {
+            queryBuilder.append(" AND description LIKE ?");
+        }
+        
+        String query = queryBuilder.toString();
         Connection con = DBConnection.getConnection();
         try (PreparedStatement ps = con.prepareStatement(query)) {
-            ps.setString(1, name);
+            int paramIndex = 1;
+            
+            if (name != null && !name.trim().isEmpty()) {
+                ps.setString(paramIndex++, "%" + name + "%");
+            }
+            
+            if (description != null && !description.trim().isEmpty()) {
+                ps.setString(paramIndex++, "%" + description + "%");
+            }
+            
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
+                while (rs.next()) {
                     Category category = new Category();
                     category.setCategoryId(rs.getLong("category_id"));
                     category.setName(rs.getString("name"));
                     category.setDescription(rs.getString("description"));
-                    return category;
-                } else {
-                    return null;
+                    categories.add(category);
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error fetching category by name", e);
+            throw new RuntimeException("Error filtering categories", e);
         }
+        return categories;
     }
 }

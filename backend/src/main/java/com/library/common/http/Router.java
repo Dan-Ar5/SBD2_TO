@@ -2,6 +2,7 @@ package com.library.common.http;
 
 import com.library.auth.controller.AuthController;
 import com.library.books.controller.BookController;
+import com.library.books.controller.CategoryController;
 import com.sun.net.httpserver.HttpContext;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
@@ -32,5 +33,9 @@ public class Router {
         // Book routes
         register(server, "/api/books", new BookController());
         register(server, "/api/books/filter", new BookController());
+        
+        // Category routes
+        register(server, "/api/categories", new CategoryController());
+        register(server, "/api/categories/filter", new CategoryController());
     }
 }
