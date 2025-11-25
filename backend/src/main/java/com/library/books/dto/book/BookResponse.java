@@ -1,4 +1,4 @@
-package com.library.books.dto;
+package com.library.books.dto.book;
 
 public class BookResponse {
     public long bookId;

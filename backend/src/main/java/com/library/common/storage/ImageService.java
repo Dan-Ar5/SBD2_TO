@@ -9,43 +9,49 @@ import java.util.UUID;
 
 public class ImageService {
     
-    private static final String UPLOAD_DIR = "uploads/images/books/";
+    // Tipos de directorio disponibles
+    public static final String BOOKS = "uploads/images/books/";
+    public static final String USERS = "uploads/images/users/";
+    //Agregar si es necesario igual abajo 
     private static final String[] ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"};
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
     
     static {
-        // Crear directorio si no existe
-        createUploadDirectory();
+        // Crear todos los directorios al inicializar
+        createUploadDirectories();
     }
     
-    private static void createUploadDirectory() {
+    private static void createUploadDirectories() {
         try {
-            Path uploadPath = Paths.get(UPLOAD_DIR);
-            if (!Files.exists(uploadPath)) {
-                Files.createDirectories(uploadPath);
-            }
+            createDirectoryIfNotExists(BOOKS);
+            createDirectoryIfNotExists(USERS);
         } catch (IOException e) {
-            throw new RuntimeException("Error creating upload directory", e);
+            throw new RuntimeException("Error creating upload directories", e);
+        }
+    }
+    
+    private static void createDirectoryIfNotExists(String directory) throws IOException {
+        Path uploadPath = Paths.get(directory);
+        if (!Files.exists(uploadPath)) {
+            Files.createDirectories(uploadPath);
         }
     }
     
     /**
-     * Guarda una imagen desde Base64 y retorna la ruta relativa del archivo
+     * Guarda una imagen desde Base64 en el directorio especificado
      */
-    public static String saveImageFromBase64(String base64Data, String originalFileName) {
+    public static String saveImageFromBase64(String base64Data, String originalFileName, String directory, String prefix) {
         try {
-            // Validar que el base64 no esté vacío
             if (base64Data == null || base64Data.trim().isEmpty()) {
                 return null;
             }
             
-            // Remover el prefijo data:image/...;base64, si existe
+            createDirectoryIfNotExists(directory);
+        
             String base64Content = base64Data;
             if (base64Data.contains(",")) {
                 base64Content = base64Data.split(",")[1];
             }
-            
-            // Decodificar Base64
             byte[] imageBytes = Base64.getDecoder().decode(base64Content);
             
             // Validar tamaño
@@ -54,16 +60,13 @@ public class ImageService {
             }
             
             // Generar nombre único
-            String fileName = generateUniqueFileName(originalFileName);
+            String fileName = generateUniqueFileName(originalFileName, prefix);
             
-            // Crear la ruta completa del archivo
-            Path filePath = Paths.get(UPLOAD_DIR + fileName);
-            
-            // Guardar el archivo
+            Path filePath = Paths.get(directory + fileName);
             Files.write(filePath, imageBytes);
             
             // Retornar la ruta relativa
-            return UPLOAD_DIR + fileName;
+            return directory + fileName;
             
         } catch (Exception e) {
             throw new RuntimeException("Error saving image: " + e.getMessage(), e);
@@ -71,32 +74,48 @@ public class ImageService {
     }
     
     /**
-     * Guarda una imagen desde bytes y retorna la ruta relativa del archivo
+     * Guarda una imagen desde bytes en el directorio especificado
      */
-    public static String saveImage(byte[] imageBytes, String originalFileName) {
+    public static String saveImage(byte[] imageBytes, String originalFileName, String directory, String prefix) {
         try {
             // Validar tamaño
             if (imageBytes.length > MAX_FILE_SIZE) {
                 throw new RuntimeException("File size exceeds maximum allowed size of 5MB");
             }
             
+            // Asegurar que el directorio existe
+            createDirectoryIfNotExists(directory);
+            
             // Generar nombre único
-            String fileName = generateUniqueFileName(originalFileName);
+            String fileName = generateUniqueFileName(originalFileName, prefix);
             
             // Crear la ruta completa del archivo
-            Path filePath = Paths.get(UPLOAD_DIR + fileName);
+            Path filePath = Paths.get(directory + fileName);
             
             // Guardar el archivo
             Files.write(filePath, imageBytes);
             
             // Retornar la ruta relativa
-            return UPLOAD_DIR + fileName;
+            return directory + fileName;
             
         } catch (Exception e) {
             throw new RuntimeException("Error saving image: " + e.getMessage(), e);
         }
     }
     
+    /**
+     * Métodos de conveniencia para casos específicos
+     */
+    public static String saveBookImage(String base64Data, String originalFileName) {
+        return saveImageFromBase64(base64Data, originalFileName, BOOKS, "book");
+    }
+    
+    public static String saveUserImage(String base64Data, String originalFileName) {
+        return saveImageFromBase64(base64Data, originalFileName, USERS, "user");
+    }
+
+    //AGREGAR MAS SI ES NECESARIO
+
     /**
      * Elimina una imagen del sistema de archivos
      */
@@ -109,7 +128,6 @@ public class ImageService {
                 }
             }
         } catch (IOException e) {
-            // Log error pero no lanzar excepción para no interrumpir otras operaciones
             System.err.println("Warning: Could not delete image file: " + imagePath + " - " + e.getMessage());
         }
     }
@@ -134,7 +152,7 @@ public class ImageService {
     /**
      * Genera un nombre único para el archivo
      */
-    private static String generateUniqueFileName(String originalFileName) {
+    private static String generateUniqueFileName(String originalFileName, String prefix) {
         // Obtener la extensión del archivo original
         String extension = "";
         if (originalFileName != null && originalFileName.contains(".")) {
@@ -152,7 +170,7 @@ public class ImageService {
         String timestamp = String.valueOf(System.currentTimeMillis());
         String uuid = UUID.randomUUID().toString().substring(0, 8);
         
-        return "book_" + timestamp + "_" + uuid + extension;
+        return prefix + "_" + timestamp + "_" + uuid + extension;
     }
     
     /**
@@ -172,8 +190,6 @@ public class ImageService {
         if (imagePath == null || imagePath.trim().isEmpty()) {
             return null;
         }
-        // Aquí puedes configurar tu dominio base
-        // Por ejemplo: "http://localhost:8080/" + imagePath
         return "/" + imagePath;
     }
 }
