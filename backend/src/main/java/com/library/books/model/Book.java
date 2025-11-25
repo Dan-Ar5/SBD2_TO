@@ -1,0 +1,72 @@
+package com.library.books.model;
+
+public class Book {
+    private long bookId;
+    private String title;
+    private String author;
+    private String publisher;
+    private int publicationYear;
+    private String isbn;
+    private long categoryId;
+    private String coverImage;
+    private String description;
+
+    // Constructors, getters, and setters
+    public Book() {
+    }
+    public long getBookId() {
+        return bookId;
+    }
+    public void setBookId(long bookId) {
+        this.bookId = bookId;
+    }
+    public String getTitle() {
+        return title;
+    }
+    public void setTitle(String title) {
+        this.title = title;
+    }
+    public String getAuthor() {
+        return author;
+    }
+    public void setAuthor(String author) {
+        this.author = author;
+    }
+    public String getPublisher() {
+        return publisher;
+    }
+    public void setPublisher(String publisher) {
+        this.publisher = publisher;
+    }
+    public int getPublicationYear() {
+        return publicationYear;
+    }
+    public void setPublicationYear(int publicationYear) {
+        this.publicationYear = publicationYear;
+    }
+    public String getIsbn() {
+        return isbn;
+    }
+    public void setIsbn(String isbn) {
+        this.isbn = isbn;
+    }
+    public long getCategoryId() {
+        return categoryId;
+    }
+    public void setCategoryId(long categoryId) {
+        this.categoryId = categoryId;
+    }
+    public String getCoverImage() {
+        return coverImage;
+    }
+    public void setCoverImage(String coverImage) {
+        this.coverImage = coverImage;
+    }
+    public String getDescription() {
+        return description;
+    }
+    public void setDescription(String description) {
+        this.description = description;
+    }
+    
+}
