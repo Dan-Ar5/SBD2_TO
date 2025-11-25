@@ -13,6 +13,9 @@ public class Router {
     }
 
     public static void registerRoutes(HttpServer server) {
+        // Static file serving for images
+        server.createContext("/uploads/", new StaticFileHandler());
+        
         // Auth routes
         register(server, "/api/auth/register", new AuthController());
         register(server, "/api/auth/activate", new AuthController());
