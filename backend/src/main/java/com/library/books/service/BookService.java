@@ -7,6 +7,8 @@ import com.library.books.dto.book.CreateUpdateBookWithImageRequest;
 import com.library.books.dto.book.FilterBookRequest;
 import com.library.books.model.Book;
 import com.library.books.repository.BookRepository;
+import com.library.common.dto.PaginatedResponse;
+import com.library.common.dto.PaginationRequest;
 import com.library.common.storage.ImageService;
 
 public class BookService {
@@ -121,9 +123,17 @@ public class BookService {
         return null;
     }
 
-    public List<BookResponse> getAllBooks() {
-        List<Book> booksList = bookRepository.findAll();
-        return booksList.stream().map(book -> {
+    public PaginatedResponse<BookResponse> getAllBooks(PaginationRequest paginationRequest) {
+        // Obtener libros paginados
+        List<Book> booksList = bookRepository.findAll(
+            paginationRequest.getOffset(), 
+            paginationRequest.size, 
+            paginationRequest.sortBy, 
+            paginationRequest.sortDir
+        );
+        
+        // Convertir a DTO
+        List<BookResponse> booksResponse = booksList.stream().map(book -> {
             BookResponse response = new BookResponse();
             response.bookId = book.getBookId();
             response.title = book.getTitle();
@@ -138,5 +148,17 @@ public class BookService {
             response.updatedAt = book.getUpdatedAt();
             return response;
         }).toList();
+        
+        // Obtener total de elementos
+        long totalElements = bookRepository.countAll();
+        
+        return new PaginatedResponse<>(
+            booksResponse, 
+            paginationRequest.page, 
+            paginationRequest.size, 
+            totalElements, 
+            paginationRequest.sortBy, 
+            paginationRequest.sortDir
+        );
     }
 }

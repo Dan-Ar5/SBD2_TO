@@ -93,32 +93,72 @@ public class BookRepository {
             throw new RuntimeException("Error fetching book by ID", e);
         }
     }
-    //Find all books
-    public List<Book> findAll() {
+    //Find all books with pagination
+    public List<Book> findAll(int offset, int limit, String sortBy, String sortDir) {
         List<Book> books = new ArrayList<>();
-        String query = "SELECT * FROM books;";
+        
+        // Validar columnas permitidas para ordenamiento
+        String validColumn = "book_id"; // Default
+        switch (sortBy.toLowerCase()) {
+            case "title":
+            case "author":
+            case "publisher":
+            case "publication_year":
+            case "isbn":
+            case "category_id":
+            case "created_at":
+            case "updated_at":
+                validColumn = sortBy;
+                break;
+        }
+        
+        // Validar dirección de ordenamiento
+        String validDirection = sortDir.equalsIgnoreCase("desc") ? "DESC" : "ASC";
+        
+        String query = String.format("SELECT * FROM books ORDER BY %s %s LIMIT ? OFFSET ?", validColumn, validDirection);
         Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Book book = new Book();
-                book.setBookId(rs.getLong("book_id"));
-                book.setTitle(rs.getString("title"));
-                book.setAuthor(rs.getString("author"));
-                book.setPublisher(rs.getString("publisher"));
-                book.setPublicationYear(rs.getInt("publication_year"));
-                book.setIsbn(rs.getString("isbn"));
-                book.setCategoryId(rs.getLong("category_id"));
-                book.setCoverImage(rs.getString("cover_image"));
-                book.setDescription(rs.getString("description"));
-                book.setCreatedAt(rs.getString("created_at"));
-                book.setUpdatedAt(rs.getString("updated_at"));
-                books.add(book);
+        
+        try (PreparedStatement ps = con.prepareStatement(query)) {
+            ps.setInt(1, limit);
+            ps.setInt(2, offset);
+            
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Book book = new Book();
+                    book.setBookId(rs.getLong("book_id"));
+                    book.setTitle(rs.getString("title"));
+                    book.setAuthor(rs.getString("author"));
+                    book.setPublisher(rs.getString("publisher"));
+                    book.setPublicationYear(rs.getInt("publication_year"));
+                    book.setIsbn(rs.getString("isbn"));
+                    book.setCategoryId(rs.getLong("category_id"));
+                    book.setCoverImage(rs.getString("cover_image"));
+                    book.setDescription(rs.getString("description"));
+                    book.setCreatedAt(rs.getString("created_at"));
+                    book.setUpdatedAt(rs.getString("updated_at"));
+                    books.add(book);
+                }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error fetching books", e);
+            throw new RuntimeException("Error fetching books with pagination", e);
         }
         return books;
+    }
+    
+    //Count total books
+    public long countAll() {
+        String query = "SELECT COUNT(*) FROM books";
+        Connection con = DBConnection.getConnection();
+        
+        try (PreparedStatement ps = con.prepareStatement(query);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return rs.getLong(1);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error counting books", e);
+        }
+        return 0;
     }
     //filter books by title, author or category
     public List<Book> filter(String title, String author, Long categoryId) {
