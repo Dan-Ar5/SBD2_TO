@@ -1,23 +1,25 @@
 package com.library.reports.dto;
 
 public class BookReportDTO {
+    private long bookId;
     private String title;
-    private String author;
-    private long totalLoans;
+    private int timesBorrowed;
 
-    public BookReportDTO(String title, String author, long totalLoans) {
+    public BookReportDTO(long bookId, String title, int timesBorrowed) {
+        this.bookId = bookId;
         this.title = title;
-        this.author = author;
-        this.totalLoans = totalLoans;
+        this.timesBorrowed = timesBorrowed;
     }
 
-    // Getters y setters
-    public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
+    public long getBookId() {
+        return bookId;
+    }
 
-    public String getAuthor() { return author; }
-    public void setAuthor(String author) { this.author = author; }
+    public String getTitle() {
+        return title;
+    }
 
-    public long getTotalLoans() { return totalLoans; }
-    public void setTotalLoans(long totalLoans) { this.totalLoans = totalLoans; }
+    public int getTimesBorrowed() {
+        return timesBorrowed;
+    }
 }

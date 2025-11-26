@@ -1,23 +1,25 @@
 package com.library.reports.dto;
 
 public class StatsReportDTO {
-    private String category;
-    private long totalBooks;
-    private long totalLoans;
+    private long categoryId;
+    private String categoryName;
+    private int totalLoans;
 
-    public StatsReportDTO(String category, long totalBooks, long totalLoans) {
-        this.category = category;
-        this.totalBooks = totalBooks;
+    public StatsReportDTO(long categoryId, String categoryName, int totalLoans) {
+        this.categoryId = categoryId;
+        this.categoryName = categoryName;
         this.totalLoans = totalLoans;
     }
 
-    // Getters y setters
-    public String getCategory() { return category; }
-    public void setCategory(String category) { this.category = category; }
+    public long getCategoryId() {
+        return categoryId;
+    }
 
-    public long getTotalBooks() { return totalBooks; }
-    public void setTotalBooks(long totalBooks) { this.totalBooks = totalBooks; }
+    public String getCategoryName() {
+        return categoryName;
+    }
 
-    public long getTotalLoans() { return totalLoans; }
-    public void setTotalLoans(long totalLoans) { this.totalLoans = totalLoans; }
+    public int getTotalLoans() {
+        return totalLoans;
+    }
 }
