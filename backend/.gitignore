@@ -18,3 +18,6 @@ lib/
 
 # File of execute application
 *.bat
+
+# SQL files
+*.sql
