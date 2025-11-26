@@ -78,24 +78,58 @@ public class CategoryRepository {
         }
     }
 
-    // Find all categories
-    public List<Category> findAll() {
+    // Find all categories with pagination
+    public List<Category> findAll(int offset, int limit, String sortBy, String sortDir) {
         List<Category> categories = new ArrayList<>();
-        String query = "SELECT * FROM categories";
+        
+        // Validar columnas permitidas para ordenamiento
+        String validColumn = "category_id"; // Default
+        switch (sortBy.toLowerCase()) {
+            case "name":
+            case "description":
+                validColumn = sortBy;
+                break;
+        }
+        
+        // Validar dirección de ordenamiento
+        String validDirection = sortDir.equalsIgnoreCase("desc") ? "DESC" : "ASC";
+        
+        String query = String.format("SELECT * FROM categories ORDER BY %s %s LIMIT ? OFFSET ?", validColumn, validDirection);
         Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Category category = new Category();
-                category.setCategoryId(rs.getLong("category_id"));
-                category.setName(rs.getString("name"));
-                category.setDescription(rs.getString("description"));
-                categories.add(category);
+        
+        try (PreparedStatement ps = con.prepareStatement(query)) {
+            ps.setInt(1, limit);
+            ps.setInt(2, offset);
+            
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Category category = new Category();
+                    category.setCategoryId(rs.getLong("category_id"));
+                    category.setName(rs.getString("name"));
+                    category.setDescription(rs.getString("description"));
+                    categories.add(category);
+                }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error fetching categories", e);
+            throw new RuntimeException("Error fetching categories with pagination", e);
         }
         return categories;
+    }
+    
+    //Count total categories
+    public long countAll() {
+        String query = "SELECT COUNT(*) FROM categories";
+        Connection con = DBConnection.getConnection();
+        
+        try (PreparedStatement ps = con.prepareStatement(query);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return rs.getLong(1);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error counting categories", e);
+        }
+        return 0;
     }
 
     // Filter categories by name and/or description

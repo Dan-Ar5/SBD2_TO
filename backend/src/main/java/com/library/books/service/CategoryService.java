@@ -7,6 +7,8 @@ import com.library.books.dto.category.CreateUpdateCategoryRequest;
 import com.library.books.dto.category.FilterCategoryRequest;
 import com.library.books.model.Category;
 import com.library.books.repository.CategoryRepository;
+import com.library.common.dto.PaginatedResponse;
+import com.library.common.dto.PaginationRequest;
 
 public class CategoryService {
     private final CategoryRepository categoryRepository = new CategoryRepository();
@@ -54,14 +56,34 @@ public class CategoryService {
         return null;
     }
 
-    public List<CategoryResponse> getAllCategories() {
-        List<Category> categoriesList = categoryRepository.findAll();
-        return categoriesList.stream().map(category -> {
+    public PaginatedResponse<CategoryResponse> getAllCategories(PaginationRequest paginationRequest) {
+        // Obtener categorías paginadas
+        List<Category> categoriesList = categoryRepository.findAll(
+            paginationRequest.getOffset(), 
+            paginationRequest.size, 
+            paginationRequest.sortBy, 
+            paginationRequest.sortDir
+        );
+        
+        // Convertir a DTO
+        List<CategoryResponse> categoriesResponse = categoriesList.stream().map(category -> {
             CategoryResponse response = new CategoryResponse();
             response.categoryId = category.getCategoryId();
             response.name = category.getName();
             response.description = category.getDescription();
             return response;
         }).toList();
+        
+        // Obtener total de elementos
+        long totalElements = categoryRepository.countAll();
+        
+        return new PaginatedResponse<>(
+            categoriesResponse, 
+            paginationRequest.page, 
+            paginationRequest.size, 
+            totalElements, 
+            paginationRequest.sortBy, 
+            paginationRequest.sortDir
+        );
     }
 }
