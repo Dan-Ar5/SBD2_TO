@@ -12,11 +12,15 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 // iText7
-import com.itextpdf.kernel.pdf.*;
-import com.itextpdf.layout.*;
-import com.itextpdf.layout.element.*;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.layout.Document;
+import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.property.TextAlignment;
 import com.itextpdf.layout.property.UnitValue;
+
+// Usaremos nombres completamente calificados para Table de iText7
+// import com.itextpdf.layout.element.Table; <-- no usar para evitar ambigüedad
 
 public class ReportExporter {
 
@@ -45,10 +49,8 @@ public class ReportExporter {
                 row.createCell(3).setCellValue(book.getBorrowCount());
             }
 
-            // Auto-size columns
             for (int i = 0; i < 4; i++) sheet.autoSizeColumn(i);
 
-            // Write file
             try (FileOutputStream fos = new FileOutputStream(filePath)) {
                 workbook.write(fos);
             }
@@ -125,7 +127,9 @@ public class ReportExporter {
                     .setFontSize(18));
 
             float[] columnWidths = {50F, 200F, 150F, 100F};
-            Table table = new Table(UnitValue.createPercentArray(columnWidths)).useAllAvailableWidth();
+            com.itextpdf.layout.element.Table table = 
+                    new com.itextpdf.layout.element.Table(UnitValue.createPercentArray(columnWidths))
+                    .useAllAvailableWidth();
 
             table.addHeaderCell("ID");
             table.addHeaderCell("Titulo");
@@ -157,7 +161,9 @@ public class ReportExporter {
                     .setFontSize(18));
 
             float[] columnWidths = {50F, 200F, 100F};
-            Table table = new Table(UnitValue.createPercentArray(columnWidths)).useAllAvailableWidth();
+            com.itextpdf.layout.element.Table table = 
+                    new com.itextpdf.layout.element.Table(UnitValue.createPercentArray(columnWidths))
+                    .useAllAvailableWidth();
 
             table.addHeaderCell("ID");
             table.addHeaderCell("Nombre");
@@ -187,7 +193,9 @@ public class ReportExporter {
                     .setFontSize(18));
 
             float[] columnWidths = {200F, 100F};
-            Table table = new Table(UnitValue.createPercentArray(columnWidths)).useAllAvailableWidth();
+            com.itextpdf.layout.element.Table table = 
+                    new com.itextpdf.layout.element.Table(UnitValue.createPercentArray(columnWidths))
+                    .useAllAvailableWidth();
 
             table.addHeaderCell("Categoria");
             table.addHeaderCell("Prestamos Totales");
