@@ -5,6 +5,7 @@ import java.net.InetSocketAddress;
 import com.library.common.config.Config;
 import com.library.common.db.DBInitializer;
 import com.library.common.http.Router;
+import com.library.reports.controller.ReportController;
 import com.sun.net.httpserver.HttpServer;
 
 public class App {
@@ -30,5 +31,12 @@ public class App {
             System.err.println("Failed to start server: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+     // Método para registrar rutas del módulo de reportes
+    private static void registerReportRoutes(HttpServer server) {
+        ReportController reportController = new ReportController();
+        server.createContext("/api/reports/top-books", reportController);
+        server.createContext("/api/reports/top-users", reportController);
+        server.createContext("/api/reports/stats-categories", reportController);
     }
 }
