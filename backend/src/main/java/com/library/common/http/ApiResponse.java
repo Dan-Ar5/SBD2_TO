@@ -6,8 +6,7 @@ public class ApiResponse<T> {
     private T data;
     private int status;
 
-    public ApiResponse() {
-    }
+    public ApiResponse() {}
 
     public ApiResponse(boolean success, String message, T data, int status) {
         this.success = success;
@@ -16,7 +15,6 @@ public class ApiResponse<T> {
         this.status = status;
     }
 
-    // Factory methods for common responses
     public static <T> ApiResponse<T> success(String message, T data, int status) {
         return new ApiResponse<>(true, message, data, status);
     }

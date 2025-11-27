@@ -1,23 +1,14 @@
 package com.library.auth.validation.login;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.library.auth.dto.login.LoginRequest;
+import com.library.common.validation.CompositeValidator;
+import com.library.users.repository.IUserRepository;
 
-public class CompositeLoginValidator implements LoginValidator {
+public class CompositeLoginValidator extends CompositeValidator<LoginRequest> {
 
-    private final List<LoginValidator> validators = new ArrayList<>();
-
-    public CompositeLoginValidator add(LoginValidator v) {
-        validators.add(v);
-        return this;
-    }
-
-    @Override
-    public void validate(LoginRequest req) {
-        for (LoginValidator v : validators) {
-            v.validate(req);
-        }
+    public CompositeLoginValidator(IUserRepository userRepo) {
+        this.add(new EmailExistsValidator(userRepo))
+                .add(new UserEnabledValidator(userRepo))
+                .add(new PasswordCorrectValidator(userRepo));
     }
 }

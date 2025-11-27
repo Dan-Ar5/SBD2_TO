@@ -1,16 +1,20 @@
 package com.library.auth.validation.activate;
 
-import com.library.users.model.User;
-import com.library.users.repository.UserRepository;
+import com.library.common.validation.Validator;
+import com.library.common.exception.ValidationException;
+import com.library.users.repository.IUserRepository;
 
-public class UserExistsValidator implements ActivationValidator {
+public class UserExistsValidator implements Validator<Long> {
+    private final IUserRepository userRepo;
 
-    private final UserRepository repo = new UserRepository();
+    public UserExistsValidator(IUserRepository userRepo) {
+        this.userRepo = userRepo;
+    }
 
     @Override
-    public void validate(long userId) {
-        User u = repo.findById(userId);
-        if (u == null)
-            throw new RuntimeException("Usuario no encontrado");
+    public void validate(Long userId) {
+        if (!userRepo.existsById(userId)) {
+            throw new ValidationException("Usuario no encontrado.");
+        }
     }
 }

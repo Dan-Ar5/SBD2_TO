@@ -1,28 +1,17 @@
 package com.library.common.http;
 
+import java.util.List;
+
 import com.library.auth.controller.AuthController;
-import com.sun.net.httpserver.HttpContext;
-import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
 public class Router {
-    private static void register(HttpServer server, String path, HttpHandler handler) {
-        HttpContext context = server.createContext(path, handler);
-        context.getFilters().add(new CorsMiddleware());
-        context.getFilters().add(new RequestLoggerMiddleware());
-    }
 
-    public static void registerRoutes(HttpServer server) {
-        // Auth routes
-        register(server, "/api/auth/register", new AuthController());
-        register(server, "/api/auth/activate", new AuthController());
-        register(server, "/api/auth/resend-activation", new AuthController());
-        register(server, "/api/auth/login", new AuthController());
-        register(server, "/api/auth/refresh", new AuthController());
-        register(server, "/api/auth/logout", new AuthController());
-        register(server, "/api/auth/profile", new AuthController());
-        register(server, "/api/auth/change-password", new AuthController());
-        register(server, "/api/auth/reset-password", new AuthController());
-        register(server, "/api/auth/reset-password/confirm", new AuthController());
+    public static void registerRoutes(HttpServer server, AuthController authController) {
+        CorsMiddleware cors = CorsMiddleware.getInstance();
+        RequestLoggerMiddleware logger = RequestLoggerMiddleware.getInstance();
+
+        server.createContext("/api/auth", new GlobalExceptionHandler(authController))
+                .getFilters().addAll(List.of(cors, logger));
     }
 }

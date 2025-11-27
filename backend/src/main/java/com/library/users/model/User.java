@@ -14,8 +14,7 @@ public class User {
     private boolean acceptedTerms;
     private boolean emailRecommendations;
 
-    public User() {
-    }
+    public User() {}
 
     public long getUserId() {
         return userId;

@@ -13,52 +13,50 @@ import com.library.auth.dto.refresh.TokenRefreshRequest;
 import com.library.auth.dto.refresh.TokenRefreshResponse;
 import com.library.auth.dto.register.RegisterRequest;
 import com.library.auth.dto.register.RegisterResponse;
-import com.library.auth.repository.ActivationTokenRepository;
-import com.library.auth.repository.PasswordResetTokenRepository;
-import com.library.auth.repository.RevokedTokenRepository;
-import com.library.auth.security.AuthMiddleware;
-import com.library.auth.security.JWTUtil;
-import com.library.auth.security.TokenFactory;
+import com.library.auth.repository.activation.IActivationTokenRepository;
+import com.library.auth.repository.password.IPasswordResetTokenRepository;
+import com.library.auth.repository.revoked.IRevokedTokenRepository;
+import com.library.auth.security.JwtTokenService;
 import com.library.auth.validation.activate.CompositeActivationValidator;
-import com.library.auth.validation.activate.UserExistsValidator;
-import com.library.auth.validation.activate.UserNotAlreadyEnabledValidator;
 import com.library.auth.validation.login.CompositeLoginValidator;
-import com.library.auth.validation.login.EmailExistsValidator;
-import com.library.auth.validation.login.LoginValidator;
-import com.library.auth.validation.login.PasswordCorrectValidator;
-import com.library.auth.validation.login.UserEnabledValidator;
+import com.library.auth.validation.password.CompositeChangePasswordValidator;
+import com.library.auth.validation.profile.CompositeProfileUpdateValidator;
 import com.library.auth.validation.register.CompositeRegistrationValidator;
-import com.library.auth.validation.register.DniUniqueValidator;
-import com.library.auth.validation.register.EmailUniqueValidator;
-import com.library.auth.validation.register.PasswordLengthValidator;
-import com.library.auth.validation.register.PasswordMatchValidator;
-import com.library.auth.validation.register.TermsAcceptedValidator;
 import com.library.common.config.Config;
 import com.library.common.email.EmailService;
 import com.library.common.email.EmailTemplateLoader;
+import com.library.common.exception.BadRequestException;
+import com.library.common.exception.ForbiddenException;
+import com.library.common.exception.ResourceNotFoundException;
+import com.library.common.exception.UnauthorizedException;
 import com.library.common.security.PasswordEncoder;
+import com.library.users.model.Role;
 import com.library.users.model.User;
 import com.library.users.model.UserBuilder;
-import com.library.users.repository.UserRepository;
-import com.sun.net.httpserver.HttpExchange;
+import com.library.users.repository.IUserRepository;
 
 public class AuthService {
+    private final IUserRepository userRepo;
+    private final IActivationTokenRepository activationRepo;
+    private final IPasswordResetTokenRepository resetRepo;
+    private final IRevokedTokenRepository revokedRepo;
+    private final JwtTokenService jwtTokenService;
 
-    private final UserRepository userRepo = new UserRepository();
-    private final ActivationTokenRepository activationRepo = new ActivationTokenRepository();
-    private final PasswordResetTokenRepository resetRepo = new PasswordResetTokenRepository();
-    private final RevokedTokenRepository revokedRepo = new RevokedTokenRepository();
+    public AuthService(
+            IUserRepository userRepo,
+            IActivationTokenRepository activationRepo,
+            IPasswordResetTokenRepository resetRepo,
+            IRevokedTokenRepository revokedRepo,
+            JwtTokenService jwtTokenService) {
+        this.userRepo = userRepo;
+        this.activationRepo = activationRepo;
+        this.resetRepo = resetRepo;
+        this.revokedRepo = revokedRepo;
+        this.jwtTokenService = jwtTokenService;
+    }
 
     public RegisterResponse register(RegisterRequest req) {
-
-        CompositeRegistrationValidator validator = new CompositeRegistrationValidator()
-                .add(new TermsAcceptedValidator())
-                .add(new EmailUniqueValidator())
-                .add(new DniUniqueValidator())
-                .add(new PasswordLengthValidator())
-                .add(new PasswordMatchValidator());
-
-        validator.validate(req);
+        new CompositeRegistrationValidator(userRepo).validate(req);
 
         User u = UserBuilder.create()
                 .firstName(req.firstName)
@@ -66,7 +64,7 @@ public class AuthService {
                 .dni(req.dni)
                 .email(req.email)
                 .password(PasswordEncoder.hashPassword(req.password))
-                .roleId(3)
+                .role(Role.USER)
                 .enabled(false)
                 .suspended(false)
                 .acceptedTerms(req.acceptedTerms)
@@ -74,50 +72,19 @@ public class AuthService {
                 .build();
 
         userRepo.save(u);
+        sendActivationEmail(u);
 
-        String activationToken = TokenFactory.createActivationToken(u.getUserId());
-        long expiresAt = System.currentTimeMillis()
-                + Long.parseLong(Config.get("jwt.activation.expiration", "1800000"));
-        activationRepo.saveToken(u.getUserId(), activationToken, expiresAt);
-
-        String url = Config.get("frontend.activation.url") + "/" + activationToken;
-        String template = EmailTemplateLoader.load("activation_email.html");
-
-        template = EmailTemplateLoader.replace(template, "firstName", u.getFirstName());
-        template = EmailTemplateLoader.replace(template, "activationUrl", url);
-
-        EmailService.sendEmailAsync(
-                u.getEmail(),
-                "Activa tu cuenta",
-                template);
-
-        RegisterResponse resp = new RegisterResponse();
-        resp.userId = u.getUserId();
-        resp.firstName = u.getFirstName();
-        resp.lastName = u.getLastName();
-        resp.dni = u.getDni();
-        resp.email = u.getEmail();
-        resp.roleId = u.getRoleId();
-        resp.profileImage = u.getProfileImage();
-        resp.enabled = u.isEnabled();
-        resp.suspended = u.isSuspended();
-        resp.acceptedTerms = u.isAcceptedTerms();
-        resp.emailRecommendations = u.isEmailRecommendations();
-
-        return resp;
+        return mapToRegisterResponse(u);
     }
 
     public void activate(ActivateRequest req) {
-        long userId = JWTUtil.validateTokenAndGetUserId(req.token);
+        long userId = jwtTokenService.validateTokenAndGetUserId(req.token);
 
-        CompositeActivationValidator validator = new CompositeActivationValidator()
-                .add(new UserExistsValidator())
-                .add(new UserNotAlreadyEnabledValidator());
+        new CompositeActivationValidator(userRepo).validate(userId);
 
-        validator.validate(userId);
-
-        if (!activationRepo.existsValid(req.token))
-            throw new RuntimeException("Token inválido o expirado");
+        if (!activationRepo.existsValid(req.token)) {
+            throw new BadRequestException("El enlace de activación es inválido o ha expirado.");
+        }
 
         User u = userRepo.findById(userId);
         u.setEnabled(true);
@@ -126,209 +93,209 @@ public class AuthService {
     }
 
     public void resendActivation(ResendActivationRequest req) {
-        String email = req.email;
-        User u = userRepo.findByEmail(email);
-        if (u == null)
-            throw new RuntimeException("Email no registrado");
+        User u = userRepo.findByEmail(req.email);
 
+        if (u == null)
+            throw new ResourceNotFoundException("El correo no se encuentra registrado.");
         if (u.isEnabled())
-            throw new RuntimeException("La cuenta ya está activada");
+            throw new BadRequestException("La cuenta ya se encuentra activa.");
 
         activationRepo.deleteByUserId(u.getUserId());
-
-        String activationToken = TokenFactory.createActivationToken(u.getUserId());
-        long expiresAt = System.currentTimeMillis()
-                + Long.parseLong(Config.get("jwt.activation.expiration", "1800000"));
-        activationRepo.saveToken(u.getUserId(), activationToken, expiresAt);
-
-        String url = Config.get("frontend.activation.url") + "/" + activationToken;
-        String template = EmailTemplateLoader.load("activation_email.html");
-
-        template = EmailTemplateLoader.replace(template, "firstName", u.getFirstName());
-        template = EmailTemplateLoader.replace(template, "activationUrl", url);
-
-        EmailService.sendEmailAsync(
-                u.getEmail(),
-                "Reenvío de activación de cuenta",
-                template);
+        sendActivationEmail(u);
     }
 
     public LoginResponse login(LoginRequest req) {
-        LoginValidator validator = new CompositeLoginValidator()
-                .add(new EmailExistsValidator())
-                .add(new PasswordCorrectValidator())
-                .add(new UserEnabledValidator());
-
-        validator.validate(req);
+        new CompositeLoginValidator(userRepo).validate(req);
 
         User user = userRepo.findByEmail(req.email);
 
-        AuthenticatedUser au = new AuthenticatedUser();
-        au.userId = user.getUserId();
-        au.firstName = user.getFirstName();
-        au.lastName = user.getLastName();
-        au.email = user.getEmail();
-        au.dni = user.getDni();
-        au.profileImage = user.getProfileImage();
-        au.role = userRepo.findRoleNameById(user.getRoleId()).getName();
-
-        LoginResponse resp = new LoginResponse();
-        resp.accessToken = TokenFactory.createAccessToken(user.getUserId(), user.getRoleId());
-        resp.refreshToken = TokenFactory.createRefreshToken(user.getUserId());
-        resp.user = au;
-
-        return resp;
+        return buildLoginResponse(user);
     }
 
     public TokenRefreshResponse refreshToken(TokenRefreshRequest req) {
         if (req == null || req.refreshToken == null)
-            throw new RuntimeException("Refresh token requerido");
+            throw new BadRequestException("Token requerido.");
 
-        if (revokedRepo.isRevoked(req.refreshToken))
-            throw new RuntimeException("Refresh token revocado");
+        if (revokedRepo.isRevoked(req.refreshToken)) {
+            throw new UnauthorizedException("El token ha sido revocado. Inicie sesión nuevamente.");
+        }
 
-        long userId = JWTUtil.validateTokenAndGetUserId(req.refreshToken);
-
+        long userId = jwtTokenService.validateTokenAndGetUserId(req.refreshToken);
         User user = userRepo.findById(userId);
 
-        if (user == null)
-            throw new RuntimeException("Usuario no encontrado");
+        if (user == null || !user.isEnabled()) {
+            throw new UnauthorizedException("Usuario no válido.");
+        }
 
-        if (!user.isEnabled())
-            throw new RuntimeException("Usuario no habilitado");
-
-        if (user.isSuspended())
-            throw new RuntimeException("Usuario suspendido");
+        if (user.isSuspended()) {
+            throw new ForbiddenException("Su cuenta está suspendida. Contacte al administrador.");
+        }
 
         TokenRefreshResponse resp = new TokenRefreshResponse();
-        resp.accessToken = TokenFactory.createAccessToken(userId, user.getRoleId());
-
+        resp.accessToken = jwtTokenService.generateAccessToken(userId, user.getRoleId());
         return resp;
     }
 
     public void logout(TokenRefreshRequest req) {
         if (req == null || req.refreshToken == null)
-            throw new RuntimeException("Refresh token required");
-
-        long userId = JWTUtil.validateTokenAndGetUserId(req.refreshToken);
-
-        revokedRepo.revoke(req.refreshToken, userId);
+            return;
+        try {
+            long userId = jwtTokenService.validateTokenAndGetUserId(req.refreshToken);
+            revokedRepo.revoke(req.refreshToken, userId);
+        } catch (Exception ignored) {
+        }
     }
 
-    public AuthenticatedUser getProfile(HttpExchange ex) {
-        long userId = AuthMiddleware.requireAuth(ex);
+    public AuthenticatedUser getProfile(long userId) {
+        User user = userRepo.findById(userId);
+        if (user == null)
+            throw new ResourceNotFoundException("Usuario no encontrado.");
+        return mapToAuthenticatedUser(user);
+    }
+
+    public AuthenticatedUser updateProfile(long userId, UpdateProfileRequest req) {
+        User user = userRepo.findById(userId);
+        if (user == null)
+            throw new ResourceNotFoundException("Usuario no encontrado.");
+
+        new CompositeProfileUpdateValidator(userRepo, userId).validate(req);
+
+        boolean changed = applyProfileUpdates(user, req);
+
+        if (changed) {
+            userRepo.update(user);
+        }
+        return mapToAuthenticatedUser(user);
+    }
+
+    public void changePassword(long userId, ChangePasswordRequest req) {
+        new CompositeChangePasswordValidator().validate(req);
 
         User user = userRepo.findById(userId);
         if (user == null)
-            throw new RuntimeException("Usuario no encontrado");
+            throw new ResourceNotFoundException("Usuario no encontrado.");
 
-        AuthenticatedUser au = new AuthenticatedUser();
-        au.userId = user.getUserId();
-        au.firstName = user.getFirstName();
-        au.lastName = user.getLastName();
-        au.email = user.getEmail();
-        au.dni = user.getDni();
-        au.profileImage = user.getProfileImage();
-        au.role = userRepo.findRoleNameById(user.getRoleId()).getName();
-
-        return au;
-    }
-
-    public AuthenticatedUser updateProfile(HttpExchange ex, UpdateProfileRequest req) {
-        long userId = AuthMiddleware.requireAuth(ex);
-
-        User user = userRepo.findById(userId);
-        if (user == null)
-            throw new RuntimeException("Usuario no encontrado");
-
-        if (req.firstName != null)
-            user.setFirstName(req.firstName);
-
-        if (req.lastName != null)
-            user.setLastName(req.lastName);
-
-        if (req.dni != null)
-            user.setDni(req.dni);
-
-        if (req.email != null)
-            user.setEmail(req.email);
-
-        if (req.profileImage != null)
-            user.setProfileImage(req.profileImage);
-
-        userRepo.update(user);
-
-        AuthenticatedUser au = new AuthenticatedUser();
-        au.userId = user.getUserId();
-        au.firstName = user.getFirstName();
-        au.lastName = user.getLastName();
-        au.email = user.getEmail();
-        au.dni = user.getDni();
-        au.profileImage = user.getProfileImage();
-
-        return au;
-    }
-
-    public void changePassword(HttpExchange ex, ChangePasswordRequest req) {
-        long userId = AuthMiddleware.requireAuth(ex);
-
-        User user = userRepo.findById(userId);
-        if (user == null)
-            throw new RuntimeException("Usuario no encontrado");
-
-        if (!PasswordEncoder.checkPassword(req.currentPassword, user.getPassword()))
-            throw new RuntimeException("Contraseña actual incorrecta");
-
-        if (req.newPassword == null || req.newPassword.length() < 6)
-            throw new RuntimeException("La nueva contraseña debe tener al menos 6 caracteres");
-
-        if (!req.newPassword.equals(req.confirmNewPassword))
-            throw new RuntimeException("La nueva contraseña y su confirmación no coinciden");
+        if (!PasswordEncoder.checkPassword(req.currentPassword, user.getPassword())) {
+            throw new BadRequestException("La contraseña actual es incorrecta.");
+        }
 
         user.setPassword(PasswordEncoder.hashPassword(req.newPassword));
         userRepo.update(user);
     }
 
     public void requestPasswordReset(ResendResetRequest req) {
-        String email = req.email;
-        User u = userRepo.findByEmail(email);
+        User u = userRepo.findByEmail(req.email);
         if (u == null)
-            // throw new RuntimeException("Email no registrado");
             return;
 
-        String token = TokenFactory.createPasswordResetToken(u.getUserId());
-        long expiresAt = System.currentTimeMillis()
-                + Long.parseLong(Config.get("jwt.reset.expiration", "900000"));
+        String token = jwtTokenService.generatePasswordResetToken(u.getUserId());
+        long expiresAt = System.currentTimeMillis() + Long.parseLong(Config.get("jwt.reset.expiration", "900000"));
 
         resetRepo.saveToken(u.getUserId(), token, expiresAt);
-
-        String url = Config.get("frontend.reset_password.url") + "/" + token;
-
-        String html = EmailTemplateLoader.load("reset_password_email.html")
-                .replace("{{firstName}}", u.getFirstName())
-                .replace("{{resetUrl}}", url);
-
-        EmailService.sendEmailAsync(u.getEmail(), "Restablecer contraseña", html);
+        sendResetEmail(u, token);
     }
 
     public void confirmPasswordReset(ResetPasswordConfirmRequest req) {
         if (req.newPassword == null || req.newPassword.length() < 8)
-            throw new RuntimeException("Contraseña inválida");
-
+            throw new BadRequestException("La contraseña debe tener al menos 8 caracteres.");
         if (!req.newPassword.equals(req.confirmNewPassword))
-            throw new RuntimeException("Las contraseñas no coinciden");
+            throw new BadRequestException("Las contraseñas no coinciden.");
 
         Long userId = resetRepo.findUserIdIfValid(req.token);
-
         if (userId == null)
-            throw new RuntimeException("Token inválido o expirado");
+            throw new BadRequestException("El enlace es inválido o ha expirado.");
 
         User u = userRepo.findById(userId);
+        if (u != null) {
+            u.setPassword(PasswordEncoder.hashPassword(req.newPassword));
+            userRepo.update(u);
+            resetRepo.markUsed(req.token);
+        }
+    }
 
-        if (u == null)
-            throw new RuntimeException("Usuario no encontrado");
+    private void sendActivationEmail(User u) {
+        String token = jwtTokenService.generateActivationToken(u.getUserId());
+        activationRepo.saveToken(u.getUserId(), token, System.currentTimeMillis() + 1800000);
 
-        u.setPassword(PasswordEncoder.hashPassword(req.newPassword));
-        userRepo.update(u);
+        String url = Config.get("frontend.activation.url") + "?token=" + token;
+        String template = EmailTemplateLoader.load("activation_email.html");
+
+        if (template != null) {
+            template = EmailTemplateLoader.replace(template, "firstName", u.getFirstName());
+            template = EmailTemplateLoader.replace(template, "activationUrl", url);
+            EmailService.sendEmailAsync(u.getEmail(), "Activa tu cuenta", template);
+        }
+    }
+
+    private void sendResetEmail(User u, String token) {
+        String url = Config.get("frontend.reset.url") + "?token=" + token;
+        String template = EmailTemplateLoader.load("reset_password_email.html");
+
+        if (template != null) {
+            template = EmailTemplateLoader.replace(template, "firstName", u.getFirstName());
+            template = EmailTemplateLoader.replace(template, "resetUrl", url);
+            EmailService.sendEmailAsync(u.getEmail(), "Restablecer contraseña", template);
+        }
+    }
+
+    private LoginResponse buildLoginResponse(User user) {
+        LoginResponse resp = new LoginResponse();
+        resp.user = mapToAuthenticatedUser(user);
+        resp.accessToken = jwtTokenService.generateAccessToken(user.getUserId(), user.getRoleId());
+        resp.refreshToken = jwtTokenService.generateRefreshToken(user.getUserId());
+        return resp;
+    }
+
+    private AuthenticatedUser mapToAuthenticatedUser(User user) {
+        AuthenticatedUser au = new AuthenticatedUser();
+        au.userId = user.getUserId();
+        au.firstName = user.getFirstName();
+        au.lastName = user.getLastName();
+        au.email = user.getEmail();
+        au.dni = user.getDni();
+        au.profileImage = user.getProfileImage();
+        au.role = Role.fromRoleId(user.getRoleId()).getRole();
+        return au;
+    }
+
+    private RegisterResponse mapToRegisterResponse(User u) {
+        RegisterResponse resp = new RegisterResponse();
+        resp.userId = u.getUserId();
+        resp.email = u.getEmail();
+        resp.firstName = u.getFirstName();
+        resp.lastName = u.getLastName();
+        resp.dni = u.getDni();
+        resp.profileImage = u.getProfileImage();
+        resp.role = String.valueOf(u.getRoleId());
+        resp.enabled = u.isEnabled();
+        resp.suspended = u.isSuspended();
+        resp.acceptedTerms = u.isAcceptedTerms();
+        resp.emailRecommendations = u.isEmailRecommendations();
+        return resp;
+    }
+
+    private boolean applyProfileUpdates(User user, UpdateProfileRequest req) {
+        boolean changed = false;
+        if (req.firstName != null && !req.firstName.equals(user.getFirstName())) {
+            user.setFirstName(req.firstName);
+            changed = true;
+        }
+        if (req.lastName != null && !req.lastName.equals(user.getLastName())) {
+            user.setLastName(req.lastName);
+            changed = true;
+        }
+        if (req.email != null && !req.email.equals(user.getEmail())) {
+            user.setEmail(req.email);
+            changed = true;
+        }
+        if (req.dni != null && !req.dni.equals(user.getDni())) {
+            user.setDni(req.dni);
+            changed = true;
+        }
+        if (req.profileImage != null && !req.profileImage.equals(user.getProfileImage())) {
+            user.setProfileImage(req.profileImage);
+            changed = true;
+        }
+        return changed;
     }
 }

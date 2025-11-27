@@ -4,150 +4,248 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.library.common.db.DBConnection;
-import com.library.users.model.Role;
+import com.library.common.exception.DataAccessException;
 import com.library.users.model.User;
 
-public class UserRepository {
+public class UserRepository implements IUserRepository {
+    private static final String INSERT = """
+                INSERT INTO users (
+                    first_name, last_name, dni, email, password, role_id,
+                    profile_image, enabled, suspended, accepted_terms, email_recommendations
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """;
+    private static final String UPDATE = """
+                UPDATE users SET
+                    first_name = ?, last_name = ?, dni = ?, email = ?, password = ?,
+                    role_id = ?, profile_image = ?, enabled = ?, suspended = ?,
+                    accepted_terms = ?, email_recommendations = ?
+                WHERE user_id = ?
+            """;
+    private static final String FIND_BY_ID = "SELECT * FROM users WHERE user_id = ? LIMIT 1";
+    private static final String FIND_ALL = "SELECT * FROM users";
+    private static final String FIND_ALL_OFFSET_LIMIT = "SELECT * FROM users LIMIT ? OFFSET ?";
+    private static final String FIND_ALL_OFFSET_LIMIT_SORT_BY_SORT_DIRECTION = "SELECT * FROM users LIMIT ? OFFSET ? ORDER BY ? ?";
+    private static final String FIND_BY_DNI = "SELECT * FROM users WHERE dni = ? LIMIT 1";
+    private static final String FIND_BY_EMAIL = "SELECT * FROM users WHERE email = ? LIMIT 1";
+    private static final String EXISTS_BY_ID = "SELECT 1 FROM users WHERE user_id = ? LIMIT 1";
+    private static final String EXISTS_BY_DNI = "SELECT 1 FROM users WHERE dni = ? LIMIT 1";
+    private static final String EXISTS_BY_EMAIL = "SELECT 1 FROM users WHERE email = ? LIMIT 1";
+    private static final String COUNT_ALL = "SELECT COUNT(*) FROM users";
 
-    public boolean existsByEmail(String email) {
-        String query = "SELECT user_id FROM users WHERE email = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
-            ps.setString(1, email);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error comprobando email", e);
-        }
-    }
-
-    public boolean existsByDni(String dni) {
-        String query = "SELECT user_id FROM users WHERE dni = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
-            ps.setString(1, dni);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error comprobando DNI", e);
-        }
-    }
-
-    public boolean existsById(long userId) {
-        String query = "SELECT user_id FROM users WHERE user_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
-            ps.setLong(1, userId);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error comprobando ID de usuario", e);
-        }
-    }
-
-    public void save(User u) {
-        String query = "INSERT INTO users (first_name, last_name, dni, email, password, role_id, profile_image, enabled, suspended, accepted_terms, email_recommendations) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query, PreparedStatement.RETURN_GENERATED_KEYS)) {
-            ps.setString(1, u.getFirstName());
-            ps.setString(2, u.getLastName());
-            ps.setString(3, u.getDni());
-            ps.setString(4, u.getEmail());
-            ps.setString(5, u.getPassword());
-            ps.setLong(6, u.getRoleId());
-            ps.setString(7, u.getProfileImage());
-            ps.setBoolean(8, u.isEnabled());
-            ps.setBoolean(9, u.isSuspended());
-            ps.setBoolean(10, u.isAcceptedTerms());
-            ps.setBoolean(11, u.isEmailRecommendations());
-
+    @Override
+    public void save(User entity) {
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(INSERT, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, entity.getFirstName());
+            ps.setString(2, entity.getLastName());
+            ps.setString(3, entity.getDni());
+            ps.setString(4, entity.getEmail());
+            ps.setString(5, entity.getPassword());
+            ps.setLong(6, entity.getRoleId());
+            ps.setString(7, entity.getProfileImage());
+            ps.setBoolean(8, entity.isEnabled());
+            ps.setBoolean(9, entity.isSuspended());
+            ps.setBoolean(10, entity.isAcceptedTerms());
+            ps.setBoolean(11, entity.isEmailRecommendations());
             ps.executeUpdate();
 
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
-                    u.setUserId(rs.getLong(1));
+                    entity.setUserId(rs.getLong(1));
                 }
             }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error guardando usuario", e);
+
+        } catch (Exception e) {
+            throw new DataAccessException("Error guardando usuario", e);
         }
     }
 
+    @Override
+    public void update(User entity) {
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(UPDATE)) {
+            ps.setString(1, entity.getFirstName());
+            ps.setString(2, entity.getLastName());
+            ps.setString(3, entity.getDni());
+            ps.setString(4, entity.getEmail());
+            ps.setString(5, entity.getPassword());
+            ps.setLong(6, entity.getRoleId());
+            ps.setString(7, entity.getProfileImage());
+            ps.setBoolean(8, entity.isEnabled());
+            ps.setBoolean(9, entity.isSuspended());
+            ps.setBoolean(10, entity.isAcceptedTerms());
+            ps.setBoolean(11, entity.isEmailRecommendations());
+            ps.setLong(12, entity.getUserId());
+            ps.executeUpdate();
+        } catch (Exception e) {
+            throw new DataAccessException("Error actualizando usuario", e);
+        }
+    }
+
+    @Override
+    public void delete(Long id) {
+        throw new UnsupportedOperationException("No se puede eliminar un usuario");
+    }
+
+    @Override
+    public User findById(Long id) {
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(FIND_BY_ID)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next())
+                    return null;
+                return map(rs);
+            }
+        } catch (Exception e) {
+            throw new DataAccessException("Error buscando usuario por ID", e);
+        }
+    }
+
+    @Override
+    public boolean existsById(Long id) {
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(EXISTS_BY_ID)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (Exception e) {
+            throw new DataAccessException("Error buscando usuario por ID", e);
+        }
+    }
+
+    @Override
+    public List<User> findAll() {
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(FIND_ALL)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                List<User> users = new ArrayList<>();
+                while (rs.next()) {
+                    users.add(map(rs));
+                }
+                return users;
+            }
+        } catch (Exception e) {
+            throw new DataAccessException("Error buscando todos los usuarios", e);
+        }
+    }
+
+    @Override
+    public List<User> findAll(int offset, int limit) {
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(FIND_ALL_OFFSET_LIMIT)) {
+            ps.setLong(1, offset);
+            ps.setLong(2, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<User> users = new ArrayList<>();
+                while (rs.next()) {
+                    users.add(map(rs));
+                }
+                return users;
+            }
+        } catch (Exception e) {
+            throw new DataAccessException("Error buscando todos los usuarios", e);
+        }
+    }
+
+    @Override
+    public List<User> findAll(int offset, int limit, String sortBy, String sortDirection) {
+        String validColumn = validateSortColumn(sortBy);
+        String validDirection = sortDirection.equalsIgnoreCase("desc") ? "DESC" : "ASC";
+
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(FIND_ALL_OFFSET_LIMIT_SORT_BY_SORT_DIRECTION)) {
+            ps.setLong(1, offset);
+            ps.setLong(2, limit);
+            ps.setString(3, validColumn);
+            ps.setString(4, validDirection);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<User> users = new ArrayList<>();
+                while (rs.next()) {
+                    users.add(map(rs));
+                }
+                return users;
+            }
+        } catch (Exception e) {
+            throw new DataAccessException("Error buscando todos los usuarios", e);
+        }
+    }
+
+    @Override
+    public boolean existsByDni(String dni) {
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(EXISTS_BY_DNI)) {
+            ps.setString(1, dni);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (Exception e) {
+            throw new DataAccessException("Error buscando usuario por DNI", e);
+        }
+    }
+
+    @Override
+    public boolean existsByEmail(String email) {
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(EXISTS_BY_EMAIL)) {
+            ps.setString(1, email);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (Exception e) {
+            throw new DataAccessException("Error buscando usuario por email", e);
+        }
+    }
+
+    @Override
+    public User findByDni(String dni) {
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(FIND_BY_DNI)) {
+            ps.setString(1, dni);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next())
+                    return null;
+                return map(rs);
+            }
+        } catch (Exception e) {
+            throw new DataAccessException("Error buscando usuario por DNI", e);
+        }
+    }
+
+    @Override
     public User findByEmail(String email) {
-        String query = "SELECT * FROM users WHERE email = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(FIND_BY_EMAIL)) {
             ps.setString(1, email);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next())
                     return null;
                 return map(rs);
             }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error buscando usuario por email", e);
+        } catch (Exception e) {
+            throw new DataAccessException("Error buscando usuario por email", e);
         }
     }
 
-    public User findById(long userId) {
-        String query = "SELECT * FROM users WHERE user_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
-            ps.setLong(1, userId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next())
-                    return null;
-                return map(rs);
+    @Override
+    public long countAll() {
+        try (Connection con = DBConnection.getConnection();
+                PreparedStatement ps = con.prepareStatement(COUNT_ALL);
+                ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                return rs.getLong(1);
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error buscando usuario por ID", e);
+            throw new DataAccessException("Error contando usuarios", e);
         }
-    }
-
-    public Role findRoleNameById(long roleId) {
-        String query = "SELECT name FROM roles WHERE role_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
-            ps.setLong(1, roleId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next())
-                    return null;
-
-                Role role = new Role();
-                role.setRoleID(roleId);
-                role.setName(rs.getString("name"));
-                return role;
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error buscando nombre de rol por ID", e);
-        }
-    }
-
-    public void update(User u) {
-        String query = "UPDATE users SET first_name = ?, last_name = ?, dni = ?, email = ?, password = ?, role_id = ?, profile_image = ?, enabled = ?, suspended = ?, accepted_terms = ?, email_recommendations = ? WHERE user_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
-            ps.setString(1, u.getFirstName());
-            ps.setString(2, u.getLastName());
-            ps.setString(3, u.getDni());
-            ps.setString(4, u.getEmail());
-            ps.setString(5, u.getPassword());
-            ps.setLong(6, u.getRoleId());
-            ps.setString(7, u.getProfileImage());
-            ps.setBoolean(8, u.isEnabled());
-            ps.setBoolean(9, u.isSuspended());
-            ps.setBoolean(10, u.isAcceptedTerms());
-            ps.setBoolean(11, u.isEmailRecommendations());
-            ps.setLong(12, u.getUserId());
-
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Error actualizando usuario", e);
-        }
+        return 0;
     }
 
     private User map(ResultSet rs) throws SQLException {
@@ -165,5 +263,15 @@ public class UserRepository {
         u.setAcceptedTerms(rs.getBoolean("accepted_terms"));
         u.setEmailRecommendations(rs.getBoolean("email_recommendations"));
         return u;
+    }
+
+    private String validateSortColumn(String sortBy) {
+        if (sortBy == null)
+            return "user_id";
+
+        return switch (sortBy.toLowerCase()) {
+            case "first_name", "last_name", "dni", "enabled", "suspended" -> sortBy;
+            default -> "user_id";
+        };
     }
 }

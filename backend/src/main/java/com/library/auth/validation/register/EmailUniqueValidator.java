@@ -1,16 +1,21 @@
 package com.library.auth.validation.register;
 
 import com.library.auth.dto.register.RegisterRequest;
-import com.library.users.repository.UserRepository;
+import com.library.common.validation.Validator;
+import com.library.common.exception.ValidationException;
+import com.library.users.repository.IUserRepository;
 
-public class EmailUniqueValidator implements RegistrationValidator {
+public class EmailUniqueValidator implements Validator<RegisterRequest> {
+    private final IUserRepository userRepo;
 
-    private final UserRepository userRepo = new UserRepository();
+    public EmailUniqueValidator(IUserRepository userRepo) {
+        this.userRepo = userRepo;
+    }
 
     @Override
     public void validate(RegisterRequest req) {
         if (userRepo.existsByEmail(req.email)) {
-            throw new RuntimeException("El correo ya está registrado");
+            throw new ValidationException("El correo electrónico ya está registrado.");
         }
     }
 }
