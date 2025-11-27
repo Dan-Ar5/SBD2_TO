@@ -19,7 +19,10 @@ import com.library.common.http.JsonUtil;
 import com.library.users.model.RoleConstants;
 
 public class CategoryController implements HttpHandler {
-    private final CategoryService categoryService = new CategoryService();
+    private final CategoryService categoryService;
+    public CategoryController(CategoryService categoryService) {
+        this.categoryService = categoryService;    
+    }
 
     @Override
     public void handle(HttpExchange ex) throws IOException {

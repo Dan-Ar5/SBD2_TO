@@ -6,12 +6,16 @@ import com.library.books.dto.category.CategoryResponse;
 import com.library.books.dto.category.CreateUpdateCategoryRequest;
 import com.library.books.dto.category.FilterCategoryRequest;
 import com.library.books.model.Category;
-import com.library.books.repository.CategoryRepository;
+import com.library.books.repository.category.CategoryRepository;
 import com.library.common.dto.PaginatedResponse;
 import com.library.common.dto.PaginationRequest;
 
 public class CategoryService {
-    private final CategoryRepository categoryRepository = new CategoryRepository();
+    private final CategoryRepository categoryRepository;
+
+    public CategoryService(CategoryRepository categoryRepository) {
+        this.categoryRepository = categoryRepository;
+    }
 
     public void createCategory(CreateUpdateCategoryRequest request) {
         Category category = new Category();

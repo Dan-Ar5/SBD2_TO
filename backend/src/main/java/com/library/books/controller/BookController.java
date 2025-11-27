@@ -8,6 +8,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
 import com.library.auth.security.AuthMiddleware;
+import com.library.books.dto.book.BookDetailResponse;
 import com.library.books.dto.book.BookResponse;
 import com.library.books.dto.book.CreateUpdateBookWithImageRequest;
 import com.library.books.dto.book.FilterBookRequest;
@@ -19,8 +20,12 @@ import com.library.common.http.JsonUtil;
 import com.library.users.model.RoleConstants;
 
 public class BookController implements HttpHandler {
-    private final BookService bookService = new BookService();
+    private final BookService bookService;
 
+    public BookController(BookService bookService) {
+        // Inyección de dependencias
+        this.bookService = bookService;
+    }
     @Override
     public void handle(HttpExchange ex) throws IOException {
         try {
@@ -189,7 +194,7 @@ public class BookController implements HttpHandler {
     }
 
     private void getBookById(HttpExchange ex, long bookId) throws IOException {
-        BookResponse book = bookService.getBookById(bookId);
+        BookDetailResponse book = bookService.getBookById(bookId);
         if (book != null) {
             JsonUtil.sendResponse(ex, ApiResponse.success("Libro obtenido exitosamente", book, 200));
         } else {

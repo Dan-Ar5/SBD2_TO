@@ -33,7 +33,7 @@ public class App {
         }
     }
      // Método para registrar rutas del módulo de reportes
-    private static void registerReportRoutes(HttpServer server) {
+    public static void registerReportRoutes(HttpServer server) {
         ReportController reportController = new ReportController();
         server.createContext("/api/reports/top-books", reportController);
         server.createContext("/api/reports/top-users", reportController);

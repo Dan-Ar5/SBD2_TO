@@ -1,10 +1,12 @@
 package com.library.books.model;
 
+import java.util.List;
+
 public class Book {
     private long bookId;
     private String title;
-    private String author;
     private String publisher;
+    private List<Author> authors; // Lista de autores
     private int publicationYear;
     private String isbn;
     private long categoryId;
@@ -27,12 +29,6 @@ public class Book {
     }
     public void setTitle(String title) {
         this.title = title;
-    }
-    public String getAuthor() {
-        return author;
-    }
-    public void setAuthor(String author) {
-        this.author = author;
     }
     public String getPublisher() {
         return publisher;
@@ -81,5 +77,11 @@ public class Book {
     }
     public void setUpdatedAt(String updatedAt) {
         this.updatedAt = updatedAt;
+    }
+    public List<Author> getAuthors() {
+        return authors;
+    }
+    public void setAuthors(List<Author> authors) {
+        this.authors = authors;
     }
 }

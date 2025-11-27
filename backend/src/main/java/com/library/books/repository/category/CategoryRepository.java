@@ -1,4 +1,4 @@
-package com.library.books.repository;
+package com.library.books.repository.category;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -10,7 +10,7 @@ import java.util.List;
 import com.library.books.model.Category;
 import com.library.common.db.DBConnection;
 
-public class CategoryRepository {
+public class CategoryRepository implements ICategoryRepository {
     
     // Create a category
     public void save(Category category) {
@@ -45,7 +45,7 @@ public class CategoryRepository {
     }
 
     // Delete a category
-    public void delete(long categoryId) {
+    public void delete(Long categoryId) {
         String query = "DELETE FROM categories WHERE category_id = ?";
         Connection con = DBConnection.getConnection();
         try (PreparedStatement ps = con.prepareStatement(query)) {
@@ -57,7 +57,7 @@ public class CategoryRepository {
     }
 
     // Find a category by ID
-    public Category findById(long categoryId) {
+    public Category findById(Long categoryId) {
         String query = "SELECT * FROM categories WHERE category_id = ? LIMIT 1";
         Connection con = DBConnection.getConnection();
         try (PreparedStatement ps = con.prepareStatement(query)) {
@@ -77,7 +77,25 @@ public class CategoryRepository {
             throw new RuntimeException("Error fetching category by ID", e);
         }
     }
-
+    // find all categories
+    public List<Category> findAll() {
+        List<Category> categories = new ArrayList<>();
+        String query = "SELECT * FROM categories";
+        Connection con = DBConnection.getConnection();
+        try (PreparedStatement ps = con.prepareStatement(query);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Category category = new Category();
+                category.setCategoryId(rs.getLong("category_id"));
+                category.setName(rs.getString("name"));
+                category.setDescription(rs.getString("description"));
+                categories.add(category);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error fetching all categories", e);
+        }
+        return categories;
+    }
     // Find all categories with pagination
     public List<Category> findAll(int offset, int limit, String sortBy, String sortDir) {
         List<Category> categories = new ArrayList<>();
@@ -116,6 +134,18 @@ public class CategoryRepository {
         return categories;
     }
     
+    public boolean existsById(Long categoryId) {
+        String query = "SELECT 1 FROM categories WHERE category_id = ? LIMIT 1";
+        Connection con = DBConnection.getConnection();
+        try (PreparedStatement ps = con.prepareStatement(query)) {
+            ps.setLong(1, categoryId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error checking existence of category", e);
+        }
+    }
     //Count total categories
     public long countAll() {
         String query = "SELECT COUNT(*) FROM categories";
