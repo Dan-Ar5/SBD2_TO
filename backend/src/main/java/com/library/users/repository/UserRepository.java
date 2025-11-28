@@ -22,20 +22,17 @@ public class UserRepository implements IUserRepository {
     private static final String UPDATE = """
                 UPDATE users SET
                     first_name = ?, last_name = ?, dni = ?, email = ?, password = ?,
-                    role_id = ?, profile_image = ?, enabled = ?, suspended = ?,
+                    role_id = ?, profile_image = ?, enabled = ?, suspended = ?, strikes = ?,
                     accepted_terms = ?, email_recommendations = ?
                 WHERE user_id = ?
             """;
     private static final String FIND_BY_ID = "SELECT * FROM users WHERE user_id = ? LIMIT 1";
-    private static final String FIND_ALL = "SELECT * FROM users";
-    private static final String FIND_ALL_OFFSET_LIMIT = "SELECT * FROM users LIMIT ? OFFSET ?";
-    private static final String FIND_ALL_OFFSET_LIMIT_SORT_BY_SORT_DIRECTION = "SELECT * FROM users LIMIT ? OFFSET ? ORDER BY ? ?";
     private static final String FIND_BY_DNI = "SELECT * FROM users WHERE dni = ? LIMIT 1";
     private static final String FIND_BY_EMAIL = "SELECT * FROM users WHERE email = ? LIMIT 1";
     private static final String EXISTS_BY_ID = "SELECT 1 FROM users WHERE user_id = ? LIMIT 1";
     private static final String EXISTS_BY_DNI = "SELECT 1 FROM users WHERE dni = ? LIMIT 1";
     private static final String EXISTS_BY_EMAIL = "SELECT 1 FROM users WHERE email = ? LIMIT 1";
-    private static final String COUNT_ALL = "SELECT COUNT(*) FROM users";
+    private static final String FIND_ALL = "SELECT * FROM users";
 
     @Override
     public void save(User entity) {
@@ -80,7 +77,8 @@ public class UserRepository implements IUserRepository {
             ps.setBoolean(9, entity.isSuspended());
             ps.setBoolean(10, entity.isAcceptedTerms());
             ps.setBoolean(11, entity.isEmailRecommendations());
-            ps.setLong(12, entity.getUserId());
+            ps.setInt(12, entity.getStrikes());
+            ps.setLong(13, entity.getUserId());
             ps.executeUpdate();
         } catch (Exception e) {
             throw new DataAccessException("Error actualizando usuario", e);
@@ -138,33 +136,39 @@ public class UserRepository implements IUserRepository {
 
     @Override
     public List<User> findAll(int offset, int limit) {
-        try (Connection conn = DBConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(FIND_ALL_OFFSET_LIMIT)) {
-            ps.setLong(1, offset);
-            ps.setLong(2, limit);
-            try (ResultSet rs = ps.executeQuery()) {
-                List<User> users = new ArrayList<>();
-                while (rs.next()) {
-                    users.add(map(rs));
-                }
-                return users;
-            }
-        } catch (Exception e) {
-            throw new DataAccessException("Error buscando todos los usuarios", e);
-        }
+        return findAll(offset, limit, "user_id", "asc");
     }
 
     @Override
     public List<User> findAll(int offset, int limit, String sortBy, String sortDirection) {
+        return findAll(offset, limit, sortBy, sortDirection, null);
+    }
+
+    @Override
+    public List<User> findAll(int offset, int limit, String sortBy, String sortDirection, String search) {
         String validColumn = validateSortColumn(sortBy);
         String validDirection = sortDirection.equalsIgnoreCase("desc") ? "DESC" : "ASC";
 
+        StringBuilder query = new StringBuilder("SELECT * FROM users WHERE 1=1");
+
+        if (search != null) {
+            query.append(" AND (first_name LIKE ? OR last_name LIKE ? OR dni LIKE ? OR email LIKE ?)");
+        }
+
+        query.append(String.format("ORDER BY %s %s LIMIT ? OFFSET ?", validColumn, validDirection));
+
         try (Connection conn = DBConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(FIND_ALL_OFFSET_LIMIT_SORT_BY_SORT_DIRECTION)) {
-            ps.setLong(1, offset);
-            ps.setLong(2, limit);
-            ps.setString(3, validColumn);
-            ps.setString(4, validDirection);
+                PreparedStatement ps = conn.prepareStatement(query.toString())) {
+            int paramIndex = 1;
+            if (search != null && !search.isBlank()) {
+                String searchParam = "%" + search + "%";
+                ps.setString(paramIndex++, searchParam);
+                ps.setString(paramIndex++, searchParam);
+                ps.setString(paramIndex++, searchParam);
+                ps.setString(paramIndex++, searchParam);
+            }
+            ps.setLong(paramIndex++, limit);
+            ps.setLong(paramIndex++, offset);
             try (ResultSet rs = ps.executeQuery()) {
                 List<User> users = new ArrayList<>();
                 while (rs.next()) {
@@ -235,12 +239,30 @@ public class UserRepository implements IUserRepository {
 
     @Override
     public long countAll() {
-        try (Connection con = DBConnection.getConnection();
-                PreparedStatement ps = con.prepareStatement(COUNT_ALL);
-                ResultSet rs = ps.executeQuery()) {
+        return countAll(null);
+    }
 
-            if (rs.next()) {
-                return rs.getLong(1);
+    public long countAll(String search) {
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM users WHERE 1=1 ");
+
+        if (search != null && !search.isBlank()) {
+            sql.append("AND (first_name LIKE ? OR last_name LIKE ? OR email LIKE ? OR dni LIKE ?) ");
+        }
+
+        try (Connection conn = DBConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+
+            if (search != null && !search.isBlank()) {
+                String term = "%" + search + "%";
+                ps.setString(1, term);
+                ps.setString(2, term);
+                ps.setString(3, term);
+                ps.setString(4, term);
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next())
+                    return rs.getLong(1);
             }
         } catch (SQLException e) {
             throw new DataAccessException("Error contando usuarios", e);
@@ -260,8 +282,11 @@ public class UserRepository implements IUserRepository {
         u.setProfileImage(rs.getString("profile_image"));
         u.setEnabled(rs.getBoolean("enabled"));
         u.setSuspended(rs.getBoolean("suspended"));
+        u.setStrikes(rs.getInt("strikes"));
         u.setAcceptedTerms(rs.getBoolean("accepted_terms"));
         u.setEmailRecommendations(rs.getBoolean("email_recommendations"));
+        u.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+        u.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
         return u;
     }
 
@@ -270,7 +295,7 @@ public class UserRepository implements IUserRepository {
             return "user_id";
 
         return switch (sortBy.toLowerCase()) {
-            case "first_name", "last_name", "dni", "enabled", "suspended" -> sortBy;
+            case "first_name", "last_name", "dni", "enabled", "suspended", "strikes" -> sortBy;
             default -> "user_id";
         };
     }

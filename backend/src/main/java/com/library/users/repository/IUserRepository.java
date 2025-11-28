@@ -11,6 +11,4 @@ public interface IUserRepository extends CrudRepository<User, Long> {
     User findByDni(String dni);
 
     User findByEmail(String email);
-
-    long countAll();
 }

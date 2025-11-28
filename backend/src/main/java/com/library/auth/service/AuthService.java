@@ -20,6 +20,7 @@ import com.library.auth.security.JwtTokenService;
 import com.library.auth.validation.activate.CompositeActivationValidator;
 import com.library.auth.validation.login.CompositeLoginValidator;
 import com.library.auth.validation.password.CompositeChangePasswordValidator;
+import com.library.auth.validation.password.CompositeResetPasswordConfirmValidator;
 import com.library.auth.validation.profile.CompositeProfileUpdateValidator;
 import com.library.auth.validation.register.CompositeRegistrationValidator;
 import com.library.common.config.Config;
@@ -196,10 +197,7 @@ public class AuthService {
     }
 
     public void confirmPasswordReset(ResetPasswordConfirmRequest req) {
-        if (req.newPassword == null || req.newPassword.length() < 8)
-            throw new BadRequestException("La contraseña debe tener al menos 8 caracteres.");
-        if (!req.newPassword.equals(req.confirmNewPassword))
-            throw new BadRequestException("Las contraseñas no coinciden.");
+        new CompositeResetPasswordConfirmValidator().validate(req);
 
         Long userId = resetRepo.findUserIdIfValid(req.token);
         if (userId == null)

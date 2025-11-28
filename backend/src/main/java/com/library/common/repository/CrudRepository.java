@@ -17,5 +17,11 @@ public interface CrudRepository<T, ID> {
 
     List<T> findAll(int offset, int limit, String sortBy, String sortDirection);
 
+    List<T> findAll(int offset, int limit, String sortBy, String sortDirection, String search);
+
     boolean existsById(ID id);
+
+    long countAll();
+
+    long countAll(String search);
 }

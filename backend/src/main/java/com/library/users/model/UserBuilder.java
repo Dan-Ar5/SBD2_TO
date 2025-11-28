@@ -1,5 +1,7 @@
 package com.library.users.model;
 
+import java.time.LocalDateTime;
+
 public class UserBuilder {
     private final User user;
 
@@ -66,6 +68,11 @@ public class UserBuilder {
         return this;
     }
 
+    public UserBuilder strikes(int strikes) {
+        user.setStrikes(strikes);
+        return this;
+    }
+
     public UserBuilder acceptedTerms(boolean acceptedTerms) {
         user.setAcceptedTerms(acceptedTerms);
         return this;
@@ -73,6 +80,16 @@ public class UserBuilder {
 
     public UserBuilder emailRecommendations(boolean emailRecommendations) {
         user.setEmailRecommendations(emailRecommendations);
+        return this;
+    }
+
+    public UserBuilder createdAt(LocalDateTime createdAt) {
+        user.setCreatedAt(createdAt);
+        return this;
+    }
+
+    public UserBuilder updatedAt(LocalDateTime updatedAt) {
+        user.setUpdatedAt(updatedAt);
         return this;
     }
 
