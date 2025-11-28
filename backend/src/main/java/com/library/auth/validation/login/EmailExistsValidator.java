@@ -1,17 +1,21 @@
 package com.library.auth.validation.login;
 
 import com.library.auth.dto.login.LoginRequest;
-import com.library.users.model.User;
-import com.library.users.repository.UserRepository;
+import com.library.common.validation.Validator;
+import com.library.common.exception.ValidationException;
+import com.library.users.repository.IUserRepository;
 
-public class EmailExistsValidator implements LoginValidator {
+public class EmailExistsValidator implements Validator<LoginRequest> {
+    private final IUserRepository userRepo;
 
-    private final UserRepository repo = new UserRepository();
+    public EmailExistsValidator(IUserRepository userRepo) {
+        this.userRepo = userRepo;
+    }
 
     @Override
     public void validate(LoginRequest req) {
-        User user = repo.findByEmail(req.email);
-        if (user == null)
-            throw new RuntimeException("Correo o contraseña incorrectos");
+        if (!userRepo.existsByEmail(req.email)) {
+            throw new ValidationException("Credenciales inválidas");
+        }
     }
 }

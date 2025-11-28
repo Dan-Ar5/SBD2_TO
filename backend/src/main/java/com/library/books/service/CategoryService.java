@@ -1,89 +1,86 @@
 package com.library.books.service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
+import com.library.books.dto.category.CategoryFilterRequest;
+import com.library.books.dto.category.CategoryRequest;
 import com.library.books.dto.category.CategoryResponse;
-import com.library.books.dto.category.CreateUpdateCategoryRequest;
-import com.library.books.dto.category.FilterCategoryRequest;
 import com.library.books.model.Category;
-import com.library.books.repository.CategoryRepository;
+import com.library.books.repository.category.ICategoryRepository;
+import com.library.books.validation.category.CategoryDeletionValidator;
+import com.library.books.validation.category.CompositeCreateCategoryValidator;
+import com.library.books.validation.category.CompositeUpdateCategoryValidator;
 import com.library.common.dto.PaginatedResponse;
-import com.library.common.dto.PaginationRequest;
+import com.library.common.exception.ResourceNotFoundException;
 
 public class CategoryService {
-    private final CategoryRepository categoryRepository = new CategoryRepository();
+    private final ICategoryRepository categoryRepo;
 
-    public void createCategory(CreateUpdateCategoryRequest request) {
+    public CategoryService(ICategoryRepository categoryRepo) {
+        this.categoryRepo = categoryRepo;
+    }
+
+    public PaginatedResponse<CategoryResponse> getAllCategories(CategoryFilterRequest req) {
+        List<Category> categories = categoryRepo.findAll(
+                req.getOffset(), req.size, req.sortBy, req.sortDir, req.search
+        );
+        long total = categoryRepo.countAll(req.search);
+
+        List<CategoryResponse> responses = categories.stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+
+        return new PaginatedResponse<>(responses, req.page, req.size, total, req.sortBy, req.sortDir);
+    }
+
+    public CategoryResponse getCategoryById(long id) {
+        Category category = categoryRepo.findById(id);
+        if (category == null) {
+            throw new ResourceNotFoundException("Categoría no encontrada.");
+        }
+        return mapToResponse(category);
+    }
+
+    public void createCategory(CategoryRequest req) {
+        new CompositeCreateCategoryValidator(categoryRepo).validate(req);
+
         Category category = new Category();
-        category.setName(request.name);
-        category.setDescription(request.description);
-        categoryRepository.save(category);
+        category.setName(req.name.trim());
+        category.setDescription(req.description);
+
+        categoryRepo.save(category);
     }
-    
-    public void updateCategory(long categoryId, CreateUpdateCategoryRequest request) {
-        Category category = categoryRepository.findById(categoryId);
-        if (category != null) {
-            category.setName(request.name);
-            category.setDescription(request.description);
-            categoryRepository.update(category);
+
+    public void updateCategory(long id, CategoryRequest req) {
+        Category category = categoryRepo.findById(id);
+        if (category == null) {
+            throw new ResourceNotFoundException("Categoría no encontrada.");
         }
+
+        new CompositeUpdateCategoryValidator(categoryRepo, id).validate(req);
+
+        category.setName(req.name.trim());
+        category.setDescription(req.description);
+
+        categoryRepo.update(category);
     }
 
-    public void deleteCategory(long categoryId) {
-        categoryRepository.delete(categoryId);
-    }
-
-    public List<CategoryResponse> filterCategories(FilterCategoryRequest request) {
-        List<Category> categoriesList = categoryRepository.filter(request.name, request.description);
-        return categoriesList.stream().map(category -> {
-            CategoryResponse response = new CategoryResponse();
-            response.categoryId = category.getCategoryId();
-            response.name = category.getName();
-            response.description = category.getDescription();
-            return response;
-        }).toList();
-    }
-
-    public CategoryResponse getCategoryById(long categoryId) {
-        Category category = categoryRepository.findById(categoryId);
-        if (category != null) {
-            CategoryResponse response = new CategoryResponse();
-            response.categoryId = category.getCategoryId();
-            response.name = category.getName();
-            response.description = category.getDescription();
-            return response;
+    public void deleteCategory(long id) {
+        if (!categoryRepo.existsById(id)) {
+            throw new ResourceNotFoundException("Categoría no encontrada.");
         }
-        return null;
+
+        new CategoryDeletionValidator(categoryRepo).validate(id);
+
+        categoryRepo.delete(id);
     }
 
-    public PaginatedResponse<CategoryResponse> getAllCategories(PaginationRequest paginationRequest) {
-        // Obtener categorías paginadas
-        List<Category> categoriesList = categoryRepository.findAll(
-            paginationRequest.getOffset(), 
-            paginationRequest.size, 
-            paginationRequest.sortBy, 
-            paginationRequest.sortDir
-        );
-        
-        // Convertir a DTO
-        List<CategoryResponse> categoriesResponse = categoriesList.stream().map(category -> {
-            CategoryResponse response = new CategoryResponse();
-            response.categoryId = category.getCategoryId();
-            response.name = category.getName();
-            response.description = category.getDescription();
-            return response;
-        }).toList();
-        
-        // Obtener total de elementos
-        long totalElements = categoryRepository.countAll();
-        
-        return new PaginatedResponse<>(
-            categoriesResponse, 
-            paginationRequest.page, 
-            paginationRequest.size, 
-            totalElements, 
-            paginationRequest.sortBy, 
-            paginationRequest.sortDir
-        );
+    private CategoryResponse mapToResponse(Category c) {
+        CategoryResponse res = new CategoryResponse();
+        res.categoryId = c.getCategoryId();
+        res.name = c.getName();
+        res.description = c.getDescription();
+        return res;
     }
 }

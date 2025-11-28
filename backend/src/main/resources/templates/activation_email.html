@@ -3,89 +3,172 @@
 
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Language" content="es" />
-    <title>Activa tu cuenta</title>
+    <title>Activa tu cuenta - Biblioteca Nova</title>
 
     <style>
+        /* Reset y estilos base */
         body {
-            background-color: #f5f5f5;
-            font-family: Arial, sans-serif;
+            background-color: #f4f7f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             margin: 0;
-            padding: 20px;
-            color: #333;
+            padding: 0;
+            color: #444444;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Contenedor principal */
+        .wrapper {
+            width: 100%;
+            table-layout: fixed;
+            background-color: #f4f7f6;
+            padding-bottom: 40px;
         }
 
         .container {
             max-width: 600px;
             margin: 0 auto;
-            background: #fff;
-            border-radius: 8px;
-            padding: 30px;
-            border: 1px solid #e0e0e0;
+            background: #ffffff;
+            border-radius: 12px;
+            /* Bordes más redondeados */
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            /* Sombra suave y moderna */
+            overflow: hidden;
+            margin-top: 40px;
         }
 
-        h2 {
-            color: #222;
+        /* Encabezado */
+        .header {
+            background-color: #2563EB;
+            /* Azul Biblioteca Nova */
+            padding: 30px 20px;
             text-align: center;
         }
 
+        .header h1 {
+            color: #ffffff;
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* Contenido del cuerpo */
+        .content {
+            padding: 40px 30px;
+        }
+
+        h2 {
+            color: #1f2937;
+            font-size: 22px;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
         p {
-            font-size: 15px;
+            font-size: 16px;
             line-height: 1.6;
+            color: #4b5563;
+            margin-bottom: 20px;
+        }
+
+        /* Botón de Acción (CTA) */
+        .btn-container {
+            text-align: center;
+            margin: 35px 0;
         }
 
         .button {
             display: inline-block;
-            background-color: #28a745;
-            color: #fff;
-            padding: 14px 22px;
+            background-color: #2563EB;
+            /* Mismo azul corporativo */
+            color: #ffffff !important;
+            padding: 16px 32px;
             font-size: 16px;
-            border-radius: 6px;
+            font-weight: 600;
+            border-radius: 50px;
+            /* Estilo píldora */
             text-decoration: none;
-            text-align: center;
-            margin: 20px 0;
+            box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2);
+            transition: background-color 0.3s;
         }
 
+        .button:hover {
+            background-color: #1d4ed8;
+        }
+
+        /* Link alternativo */
+        .link-break {
+            word-break: break-all;
+            color: #2563EB;
+            font-size: 14px;
+            background-color: #f3f4f6;
+            padding: 10px;
+            border-radius: 4px;
+            display: block;
+            text-decoration: none;
+        }
+
+        /* Pie de página */
         .footer {
-            margin-top: 30px;
-            font-size: 13px;
-            color: #777;
+            background-color: #f9fafb;
+            padding: 20px;
+            font-size: 12px;
+            color: #9ca3af;
             text-align: center;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .footer strong {
+            color: #6b7280;
         }
     </style>
 </head>
 
 <body>
 
-    <div class="container">
-        <h2>Activa tu cuenta</h2>
+    <div class="wrapper">
+        <div class="container">
 
-        <p>Hola {{firstName}},</p>
+            <div class="header">
+                <h1>Biblioteca Nova</h1>
+            </div>
 
-        <p>
-            Gracias por registrarte en <strong>Biblioteca Digital</strong>.
-            Para activar tu cuenta, haz clic en el siguiente botón:
-        </p>
+            <div class="content">
+                <h2>¡Bienvenido, {{firstName}}! 👋</h2>
 
-        <center>
-            <a class="button" href="{{activationUrl}}" target="_blank">
-                Activar cuenta
-            </a>
-        </center>
+                <p>
+                    Estamos encantados de que te unas a <strong>Biblioteca Nova</strong>.
+                    Para comenzar a explorar nuestro catálogo y gestionar tus préstamos, necesitamos validar tu
+                    dirección de correo electrónico.
+                </p>
 
-        <p>
-            Si el botón no funciona, también puedes copiar y pegar el siguiente enlace en tu navegador:
-        </p>
+                <div class="btn-container">
+                    <a class="button" href="{{activationUrl}}" target="_blank">
+                        Activar mi Cuenta
+                    </a>
+                </div>
 
-        <p style="word-break: break-all;">
-            {{activationUrl}}
-        </p>
+                <p style="font-size: 14px; margin-bottom: 10px;">
+                    Si el botón anterior no funciona, copia y pega el siguiente enlace en tu navegador:
+                </p>
 
-        <p>Si no solicitaste esta cuenta, puedes ignorar este mensaje.</p>
+                <a href="{{activationUrl}}" class="link-break">
+                    {{activationUrl}}
+                </a>
 
-        <div class="footer">
-            — Biblioteca Digital
-            <br>Este correo se generó automáticamente. No respondas a este mensaje.
+                <br><br>
+                <p style="font-size: 14px; color: #999;">
+                    Si no creaste una cuenta en Biblioteca Nova, puedes ignorar este correo de forma segura.
+                </p>
+            </div>
+
+            <div class="footer">
+                <strong>Biblioteca Nova Digital</strong><br>
+                Este es un mensaje automático, por favor no respondas a este correo.<br>
+                &copy; 2024 Todos los derechos reservados.
+            </div>
         </div>
     </div>
 

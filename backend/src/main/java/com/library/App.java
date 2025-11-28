@@ -1,11 +1,35 @@
 package com.library;
 
 import java.net.InetSocketAddress;
+import java.util.concurrent.Executors;
 
+import com.library.auth.controller.AuthController;
+import com.library.auth.repository.activation.ActivationTokenRepository;
+import com.library.auth.repository.activation.IActivationTokenRepository;
+import com.library.auth.repository.password.IPasswordResetTokenRepository;
+import com.library.auth.repository.password.PasswordResetTokenRepository;
+import com.library.auth.repository.revoked.IRevokedTokenRepository;
+import com.library.auth.repository.revoked.RevokedTokenRepository;
+import com.library.auth.security.AuthMiddleware;
+import com.library.auth.security.JwtTokenService;
+import com.library.auth.service.AuthService;
+import com.library.books.controller.AuthorController;
+import com.library.books.controller.BookController;
+import com.library.books.controller.CategoryController;
+import com.library.books.repository.author.AuthorRepository;
+import com.library.books.repository.author.IAuthorRepository;
+import com.library.books.repository.book.BookRepository;
+import com.library.books.repository.book.IBookRepository;
+import com.library.books.repository.category.CategoryRepository;
+import com.library.books.repository.category.ICategoryRepository;
+import com.library.books.service.AuthorService;
+import com.library.books.service.BookService;
+import com.library.books.service.CategoryService;
 import com.library.common.config.Config;
-//import com.library.common.db.DBInitializer;
 import com.library.common.http.Router;
-import com.library.reports.controller.ReportController;
+import com.library.common.storage.ImageService;
+import com.library.users.repository.IUserRepository;
+import com.library.users.repository.UserRepository;
 import com.sun.net.httpserver.HttpServer;
 
 public class App {
@@ -15,15 +39,38 @@ public class App {
             String host = Config.get("server.host", "localhost");
             int port = Config.getInt("server.port", 8080);
 
-            // Initialize database
-            //DBInitializer.initialize();
+            JwtTokenService jwtTokenService = new JwtTokenService();
+            AuthMiddleware authMiddleware = new AuthMiddleware(jwtTokenService);
+            ImageService imageService = new ImageService(Config.get("storage.rootUploadDir", "./uploads"));
+
+            // Repositories for users
+            IUserRepository userRepo = new UserRepository();
+            IActivationTokenRepository activationRepo = new ActivationTokenRepository();
+            IPasswordResetTokenRepository resetRepo = new PasswordResetTokenRepository();
+            IRevokedTokenRepository revokedRepo = new RevokedTokenRepository();
+
+            // Repositories for books
+            ICategoryRepository categoryRepo = new CategoryRepository();
+            IAuthorRepository authorRepo = new AuthorRepository();
+            IBookRepository bookRepo = new BookRepository();
+
+            AuthService authService = new AuthService(userRepo, activationRepo, resetRepo, revokedRepo, jwtTokenService, imageService);
+            CategoryService categoryService = new CategoryService(categoryRepo);
+            AuthorService authorService = new AuthorService(authorRepo);
+            BookService bookService = new BookService(bookRepo, categoryRepo, authorRepo, imageService);
+
+            AuthController authController = new AuthController(authService, authMiddleware);
+            CategoryController categoryController = new CategoryController(categoryService, authMiddleware);
+            AuthorController authorController = new AuthorController(authorService, authMiddleware);
+            BookController bookController = new BookController(bookService, authMiddleware);
 
             // Create HTTP server
             HttpServer server = HttpServer.create(new InetSocketAddress(host, port), 0);
 
             // Register routes
-            Router.registerRoutes(server);
+            Router.registerRoutes(server, authController, categoryController, authorController, bookController);
 
+            server.setExecutor(Executors.newFixedThreadPool(10));
             server.start();
 
             System.out.println("Starting server at http://" + host + ":" + port);
@@ -31,12 +78,5 @@ public class App {
             System.err.println("Failed to start server: " + e.getMessage());
             e.printStackTrace();
         }
-    }
-     // Método para registrar rutas del módulo de reportes
-    private static void registerReportRoutes(HttpServer server) {
-        ReportController reportController = new ReportController();
-        server.createContext("/api/reports/top-books", reportController);
-        server.createContext("/api/reports/top-users", reportController);
-        server.createContext("/api/reports/stats-categories", reportController);
     }
 }
