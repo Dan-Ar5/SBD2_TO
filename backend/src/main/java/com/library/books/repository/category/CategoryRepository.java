@@ -15,8 +15,8 @@ public class CategoryRepository implements ICategoryRepository {
     // Create a category
     public void save(Category category) {
         String query = "INSERT INTO categories (name, description) VALUES (?, ?)";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query, PreparedStatement.RETURN_GENERATED_KEYS)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query, PreparedStatement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, category.getName());
             ps.setString(2, category.getDescription());
             ps.executeUpdate();
@@ -33,8 +33,8 @@ public class CategoryRepository implements ICategoryRepository {
     // Update a category
     public void update(Category category) {
         String query = "UPDATE categories SET name = ?, description = ? WHERE category_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setString(1, category.getName());
             ps.setString(2, category.getDescription());
             ps.setLong(3, category.getCategoryId());
@@ -47,8 +47,8 @@ public class CategoryRepository implements ICategoryRepository {
     // Delete a category
     public void delete(Long categoryId) {
         String query = "DELETE FROM categories WHERE category_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, categoryId);
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -59,8 +59,8 @@ public class CategoryRepository implements ICategoryRepository {
     // Find a category by ID
     public Category findById(Long categoryId) {
         String query = "SELECT * FROM categories WHERE category_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, categoryId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -81,8 +81,8 @@ public class CategoryRepository implements ICategoryRepository {
     public List<Category> findAll() {
         List<Category> categories = new ArrayList<>();
         String query = "SELECT * FROM categories";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query);
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Category category = new Category();
@@ -113,9 +113,8 @@ public class CategoryRepository implements ICategoryRepository {
         String validDirection = sortDir.equalsIgnoreCase("desc") ? "DESC" : "ASC";
         
         String query = String.format("SELECT * FROM categories ORDER BY %s %s LIMIT ? OFFSET ?", validColumn, validDirection);
-        Connection con = DBConnection.getConnection();
-        
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setInt(1, limit);
             ps.setInt(2, offset);
             
@@ -136,8 +135,8 @@ public class CategoryRepository implements ICategoryRepository {
     
     public boolean existsById(Long categoryId) {
         String query = "SELECT 1 FROM categories WHERE category_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, categoryId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
@@ -149,9 +148,8 @@ public class CategoryRepository implements ICategoryRepository {
     //Count total categories
     public long countAll() {
         String query = "SELECT COUNT(*) FROM categories";
-        Connection con = DBConnection.getConnection();
-        
-        try (PreparedStatement ps = con.prepareStatement(query);
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getLong(1);
@@ -176,8 +174,8 @@ public class CategoryRepository implements ICategoryRepository {
         }
         
         String query = queryBuilder.toString();
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             int paramIndex = 1;
             
             if (name != null && !name.trim().isEmpty()) {
@@ -202,4 +200,21 @@ public class CategoryRepository implements ICategoryRepository {
         }
         return categories;
     }
+
+    @Override
+    public List<Category> findAll(int offset, int limit) {
+        throw new UnsupportedOperationException("Unimplemented method 'findAll'");
+    }
+
+    @Override
+    public List<Category> findAll(int offset, int limit, String sortBy, String sortDirection, String search) {
+        throw new UnsupportedOperationException("Unimplemented method 'findAll'");
+    }
+
+    @Override
+    public long countAll(String search) {
+        throw new UnsupportedOperationException("Unimplemented method 'countAll'");
+    }
+
+    
 }

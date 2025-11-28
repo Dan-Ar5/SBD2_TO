@@ -16,8 +16,9 @@ public class AuthorRepository implements CrudRepository<Author, Long> {
     @Override
     public void save(Author entity) {
         String query = "INSERT INTO authors (first_name, last_name, biography, is_primary, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query, PreparedStatement.RETURN_GENERATED_KEYS)) {
+        
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query, PreparedStatement.RETURN_GENERATED_KEYS)) {
             setAuthorParameters(ps, entity, false);
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -33,8 +34,9 @@ public class AuthorRepository implements CrudRepository<Author, Long> {
     @Override
     public void update(Author entity) {
         String query = "UPDATE authors SET first_name = ?, last_name = ?, biography = ?, is_primary = ?, updated_at = NOW() WHERE author_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             setAuthorParameters(ps, entity, true);
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -45,8 +47,9 @@ public class AuthorRepository implements CrudRepository<Author, Long> {
     @Override
     public void delete(Long id) {
         String query = "DELETE FROM authors WHERE author_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, id);
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -57,8 +60,9 @@ public class AuthorRepository implements CrudRepository<Author, Long> {
     @Override
     public Author findById(Long id) {
         String query = "SELECT * FROM authors WHERE author_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -75,8 +79,9 @@ public class AuthorRepository implements CrudRepository<Author, Long> {
     public List<Author> findAll() {
         List<Author> authors = new ArrayList<>();
         String query = "SELECT * FROM authors ORDER BY first_name, last_name";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query);
+        
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 authors.add(mapResultSetToAuthor(rs));
@@ -98,9 +103,9 @@ public class AuthorRepository implements CrudRepository<Author, Long> {
         String validDirection = sortOrder.equalsIgnoreCase("desc") ? "DESC" : "ASC";
         
         String query = String.format("SELECT * FROM authors ORDER BY %s %s LIMIT ? OFFSET ?", validColumn, validDirection);
-        Connection con = DBConnection.getConnection();
         
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setInt(1, size);
             ps.setInt(2, page * size); // page es base 0
             
@@ -118,8 +123,9 @@ public class AuthorRepository implements CrudRepository<Author, Long> {
     @Override
     public boolean existsById(Long id) {
         String query = "SELECT 1 FROM authors WHERE author_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
@@ -134,8 +140,9 @@ public class AuthorRepository implements CrudRepository<Author, Long> {
      */
     public long countAll() {
         String query = "SELECT COUNT(*) FROM authors";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query);
+        
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getLong(1);
@@ -195,4 +202,21 @@ public class AuthorRepository implements CrudRepository<Author, Long> {
                 return "first_name"; // Default
         }
     }
+
+    @Override
+    public List<Author> findAll(int offset, int limit) {
+        throw new UnsupportedOperationException("Unimplemented method 'findAll'");
+    }
+
+    @Override
+    public List<Author> findAll(int offset, int limit, String sortBy, String sortDirection, String search) {
+        throw new UnsupportedOperationException("Unimplemented method 'findAll'");
+    }
+
+    @Override
+    public long countAll(String search) {
+        throw new UnsupportedOperationException("Unimplemented method 'countAll'");
+    }
+
+    
 }

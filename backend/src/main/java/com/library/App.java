@@ -14,11 +14,6 @@ import com.library.auth.security.AuthMiddleware;
 import com.library.auth.security.JwtTokenService;
 import com.library.auth.service.AuthService;
 import com.library.common.config.Config;
-<<<<<<< HEAD
-//import com.library.common.db.DBInitializer;
-import com.library.common.http.Router;
-import com.library.reports.controller.ReportController;
-=======
 import com.library.common.http.Router;
 import com.library.loans.repository.ILoanRepository;
 import com.library.loans.repository.LoanRepository;
@@ -28,7 +23,6 @@ import com.library.users.repository.IUserRepository;
 import com.library.users.repository.SuspensionRepository;
 import com.library.users.repository.UserRepository;
 import com.library.users.service.UserService;
->>>>>>> sdiazt
 import com.sun.net.httpserver.HttpServer;
 
 public class App {
@@ -38,10 +32,6 @@ public class App {
             String host = Config.get("server.host", "localhost");
             int port = Config.getInt("server.port", 8080);
 
-<<<<<<< HEAD
-            // Initialize database
-            //DBInitializer.initialize();
-=======
             JwtTokenService jwtTokenService = new JwtTokenService();
             AuthMiddleware authMiddleware = new AuthMiddleware(jwtTokenService);
 
@@ -57,7 +47,6 @@ public class App {
 
             AuthController authController = new AuthController(authService, authMiddleware);
             UserController userController = new UserController(userService, authMiddleware);
->>>>>>> sdiazt
 
             // Create HTTP server
             HttpServer server = HttpServer.create(new InetSocketAddress(host, port), 0);
@@ -73,12 +62,5 @@ public class App {
             System.err.println("Failed to start server: " + e.getMessage());
             e.printStackTrace();
         }
-    }
-     // Método para registrar rutas del módulo de reportes
-    public static void registerReportRoutes(HttpServer server) {
-        ReportController reportController = new ReportController();
-        server.createContext("/api/reports/top-books", reportController);
-        server.createContext("/api/reports/top-users", reportController);
-        server.createContext("/api/reports/stats-categories", reportController);
     }
 }

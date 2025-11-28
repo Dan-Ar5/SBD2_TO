@@ -15,15 +15,17 @@ import com.library.common.http.JsonUtil;
 
 public class RatingController implements HttpHandler {
     private final RatingService ratingService;
+    private final AuthMiddleware authMiddleware;
 
-    public RatingController(RatingService ratingService) {
+    public RatingController(RatingService ratingService, AuthMiddleware authMiddleware) {
         this.ratingService = ratingService;
+        this.authMiddleware = authMiddleware;
     }
 
     @Override
     public void handle(HttpExchange ex) throws IOException {
         try {
-            AuthMiddleware.requireAuth(ex);
+            authMiddleware.requireAuth(ex);
             String path = ex.getRequestURI().getPath();
             String method = ex.getRequestMethod();
 

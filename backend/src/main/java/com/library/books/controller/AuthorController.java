@@ -15,15 +15,17 @@ import com.library.common.http.JsonUtil;
 
 public class AuthorController implements HttpHandler {
     private final AuthorService authorService;
+    private final AuthMiddleware authMiddleware;
 
-    public AuthorController(AuthorService authorService) {
+    public AuthorController(AuthorService authorService, AuthMiddleware authMiddleware) {
         this.authorService = authorService;
+        this.authMiddleware = authMiddleware;
     }
 
     @Override
     public void handle(HttpExchange ex) throws IOException {
         try {
-            AuthMiddleware.requireAuth(ex);
+            authMiddleware.requireAuth(ex);
             String path = ex.getRequestURI().getPath();
             String method = ex.getRequestMethod();
 

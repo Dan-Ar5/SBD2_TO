@@ -15,8 +15,8 @@ public class RatingRepository implements IRatingRepository {
     @Override
     public void save(Rating entity) {
         String query = "INSERT INTO ratings (user_id, book_id, rating, review, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query, PreparedStatement.RETURN_GENERATED_KEYS)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query, PreparedStatement.RETURN_GENERATED_KEYS)) {
             setRatingParameters(ps, entity, false);
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -32,8 +32,8 @@ public class RatingRepository implements IRatingRepository {
     @Override
     public void update(Rating entity) {
         String query = "UPDATE ratings SET user_id = ?, book_id = ?, rating = ?, review = ?, updated_at = NOW() WHERE rating_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             setRatingParameters(ps, entity, true);
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -44,8 +44,8 @@ public class RatingRepository implements IRatingRepository {
     @Override
     public void delete(Long id) {
         String query = "DELETE FROM ratings WHERE rating_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, id);
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -56,8 +56,8 @@ public class RatingRepository implements IRatingRepository {
     @Override
     public Rating findById(Long id) {
         String query = "SELECT * FROM ratings WHERE rating_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -74,8 +74,8 @@ public class RatingRepository implements IRatingRepository {
     public List<Rating> findAll() {
         List<Rating> ratings = new ArrayList<>();
         String query = "SELECT * FROM ratings ORDER BY created_at DESC";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query);
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 ratings.add(mapResultSetToRating(rs));
@@ -97,9 +97,8 @@ public class RatingRepository implements IRatingRepository {
         String validDirection = sortOrder.equalsIgnoreCase("desc") ? "DESC" : "ASC";
         
         String query = String.format("SELECT * FROM ratings ORDER BY %s %s LIMIT ? OFFSET ?", validColumn, validDirection);
-        Connection con = DBConnection.getConnection();
-        
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setInt(1, size);
             ps.setInt(2, page * size); // page es base 0
             
@@ -117,8 +116,8 @@ public class RatingRepository implements IRatingRepository {
     @Override
     public boolean existsById(Long id) {
         String query = "SELECT 1 FROM ratings WHERE rating_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
@@ -134,8 +133,8 @@ public class RatingRepository implements IRatingRepository {
     public List<Rating> findByBookId(Long bookId) {
         List<Rating> ratings = new ArrayList<>();
         String query = "SELECT * FROM ratings WHERE book_id = ? ORDER BY created_at DESC";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, bookId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -154,8 +153,8 @@ public class RatingRepository implements IRatingRepository {
     public List<Rating> findByUserId(Long userId) {
         List<Rating> ratings = new ArrayList<>();
         String query = "SELECT * FROM ratings WHERE user_id = ? ORDER BY created_at DESC";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -173,8 +172,8 @@ public class RatingRepository implements IRatingRepository {
      */
     public Rating findByUserIdAndBookId(Long userId, Long bookId) {
         String query = "SELECT * FROM ratings WHERE user_id = ? AND book_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, userId);
             ps.setLong(2, bookId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -193,8 +192,8 @@ public class RatingRepository implements IRatingRepository {
      */
     public double getAverageRatingByBookId(Long bookId) {
         String query = "SELECT AVG(rating) as average_rating FROM ratings WHERE book_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, bookId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -226,8 +225,8 @@ public class RatingRepository implements IRatingRepository {
      */
     public long countAll() {
         String query = "SELECT COUNT(*) FROM ratings";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query);
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getLong(1);
@@ -292,8 +291,8 @@ public class RatingRepository implements IRatingRepository {
      * Ejecuta una query de conteo con un parámetro
      */
     private long executeCountQuery(String query, Long parameter) {
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, parameter);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -305,4 +304,21 @@ public class RatingRepository implements IRatingRepository {
         }
         return 0;
     }
+
+    @Override
+    public long countAll(String search) {
+        throw new UnsupportedOperationException("Unimplemented method 'countAll'");
+    }
+
+    @Override
+    public List<Rating> findAll(int offset, int limit) {
+        throw new UnsupportedOperationException("Unimplemented method 'findAll'");
+    }
+
+    @Override
+    public List<Rating> findAll(int offset, int limit, String sortBy, String sortDirection, String search) {
+        throw new UnsupportedOperationException("Unimplemented method 'findAll'");
+    }
+
+    
 }

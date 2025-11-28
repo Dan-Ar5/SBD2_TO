@@ -18,8 +18,8 @@ public class BookRepository implements IBookRepository {
                        "FROM authors a " +
                        "JOIN book_authors ba ON a.author_id = ba.author_id " +
                        "WHERE ba.book_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, bookId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -40,8 +40,8 @@ public class BookRepository implements IBookRepository {
     //Create a book
     public void save(Book b) {
         String query = "INSERT INTO books (title, publisher, publication_year, isbn, category_id, cover_image, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query, PreparedStatement.RETURN_GENERATED_KEYS)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query, PreparedStatement.RETURN_GENERATED_KEYS)) {
             setBookParameters(ps, b, false);
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -56,8 +56,8 @@ public class BookRepository implements IBookRepository {
     //Update a book
     public void update(Book b) {
         String query = "UPDATE books SET title = ?, publisher = ?, publication_year = ?, isbn = ?, category_id = ?, cover_image = ?, description = ?, updated_at = NOW() WHERE book_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             setBookParameters(ps, b, true);
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -67,8 +67,8 @@ public class BookRepository implements IBookRepository {
     //Delete a book
     public void delete(Long bookId) {
         String query = "DELETE FROM books WHERE book_id = ?";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, bookId);
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -78,8 +78,8 @@ public class BookRepository implements IBookRepository {
     //Find a book by ID
     public Book findById(Long bookId) {
         String query = "SELECT * FROM books WHERE book_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, bookId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -96,8 +96,8 @@ public class BookRepository implements IBookRepository {
     public List<Book> findAll() {
         List<Book> books = new ArrayList<>();
         String query = "SELECT * FROM books";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query);
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 books.add(mapResultSetToBook(rs));
@@ -134,9 +134,8 @@ public class BookRepository implements IBookRepository {
         String validDirection = sortDir.equalsIgnoreCase("desc") ? "DESC" : "ASC";
         
         String query = String.format("SELECT * FROM books ORDER BY %s %s LIMIT ? OFFSET ?", validColumn, validDirection);
-        Connection con = DBConnection.getConnection();
-        
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setInt(1, limit);
             ps.setInt(2, offset);
             
@@ -153,8 +152,8 @@ public class BookRepository implements IBookRepository {
     
     public boolean existsById(Long bookId) {
         String query = "SELECT 1 FROM books WHERE book_id = ? LIMIT 1";
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             ps.setLong(1, bookId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
@@ -166,9 +165,8 @@ public class BookRepository implements IBookRepository {
     //Count total books
     public long countAll() {
         String query = "SELECT COUNT(*) FROM books";
-        Connection con = DBConnection.getConnection();
-        
-        try (PreparedStatement ps = con.prepareStatement(query);
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getLong(1);
@@ -192,8 +190,8 @@ public class BookRepository implements IBookRepository {
             queryBuilder.append(" AND category_id = ?");
         }
         String query = queryBuilder.toString();
-        Connection con = DBConnection.getConnection();
-        try (PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
             int paramIndex = 1;
             if (title != null && !title.isEmpty()) {
                 ps.setString(paramIndex++, "%" + title + "%");
@@ -248,6 +246,14 @@ public class BookRepository implements IBookRepository {
         if (isUpdate) {
             ps.setLong(8, book.getBookId());
         }
+    }
+    @Override
+    public List<Book> findAll(int offset, int limit, String sortBy, String sortDirection, String search) {
+        throw new UnsupportedOperationException("Unimplemented method 'findAll'");
+    }
+    @Override
+    public long countAll(String search) {
+        throw new UnsupportedOperationException("Unimplemented method 'countAll'");
     }
     
 

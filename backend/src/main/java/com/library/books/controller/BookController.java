@@ -21,15 +21,18 @@ import com.library.users.model.RoleConstants;
 
 public class BookController implements HttpHandler {
     private final BookService bookService;
+    private final AuthMiddleware authMiddleware;
 
-    public BookController(BookService bookService) {
+    public BookController(BookService bookService, AuthMiddleware authMiddleware) {
         // Inyección de dependencias
         this.bookService = bookService;
+        this.authMiddleware = authMiddleware;
     }
+
     @Override
     public void handle(HttpExchange ex) throws IOException {
         try {
-            AuthMiddleware.requireAuth(ex);
+            authMiddleware.requireAuth(ex);
             String path = ex.getRequestURI().getPath();
             String method = ex.getRequestMethod();
 
@@ -108,10 +111,10 @@ public class BookController implements HttpHandler {
             // Obtener parámetros de query para paginación
             String query = ex.getRequestURI().getQuery();
             Map<String, String> params = parseQueryParams(query);
-            
+
             // Crear objeto PaginationRequest con valores por defecto
             PaginationRequest pagination = new PaginationRequest();
-            
+
             // Parsear parámetros si están presentes
             if (params.get("page") != null) {
                 try {
@@ -121,7 +124,7 @@ public class BookController implements HttpHandler {
                     return;
                 }
             }
-            
+
             if (params.get("size") != null) {
                 try {
                     pagination.size = Integer.parseInt(params.get("size"));
@@ -130,29 +133,23 @@ public class BookController implements HttpHandler {
                     return;
                 }
             }
-            
+
             if (params.get("sortBy") != null) {
                 pagination.sortBy = params.get("sortBy");
             }
-            
+
             if (params.get("sortDir") != null) {
                 pagination.sortDir = params.get("sortDir");
             }
-            
-            // Validar pagination
-            if (!pagination.isValid()) {
-                JsonUtil.sendError(ex, "Parámetros de paginación inválidos. Page debe ser >= 1, size debe ser entre 1 y 100", 400);
-                return;
-            }
-            
+
             PaginatedResponse<BookResponse> books = bookService.getAllBooks(pagination);
             JsonUtil.sendResponse(ex, ApiResponse.success("Libros obtenidos exitosamente", books, 200));
-            
+
         } catch (Exception e) {
             JsonUtil.sendError(ex, "Error interno del servidor: " + e.getMessage(), 500);
         }
     }
-    
+
     // Método auxiliar para parsear parámetros de query
     private Map<String, String> parseQueryParams(String query) {
         Map<String, String> params = new java.util.HashMap<>();
@@ -177,8 +174,8 @@ public class BookController implements HttpHandler {
     private void createBook(HttpExchange ex) throws IOException {
         try {
             // Verificar que el usuario tenga rol de ADMIN
-            AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
-            
+            authMiddleware.requireRole(ex, RoleConstants.ADMIN);
+
             CreateUpdateBookWithImageRequest req = JsonUtil.readJson(ex, CreateUpdateBookWithImageRequest.class);
             bookService.createBook(req);
             JsonUtil.sendResponse(ex, ApiResponse.success("Libro creado exitosamente", null, 201));
@@ -205,8 +202,8 @@ public class BookController implements HttpHandler {
     private void updateBook(HttpExchange ex, long bookId) throws IOException {
         try {
             // Verificar que el usuario tenga rol de ADMIN
-            AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
-            
+            authMiddleware.requireRole(ex, RoleConstants.ADMIN);
+
             CreateUpdateBookWithImageRequest req = JsonUtil.readJson(ex, CreateUpdateBookWithImageRequest.class);
             bookService.updateBook(bookId, req);
             JsonUtil.sendResponse(ex, ApiResponse.success("Libro actualizado exitosamente", null, 200));
@@ -218,8 +215,8 @@ public class BookController implements HttpHandler {
     private void deleteBook(HttpExchange ex, long bookId) throws IOException {
         try {
             // Verificar que el usuario tenga rol de ADMIN
-            AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
-            
+            authMiddleware.requireRole(ex, RoleConstants.ADMIN);
+
             bookService.deleteBook(bookId);
             JsonUtil.sendResponse(ex, ApiResponse.success("Libro eliminado exitosamente", null, 200));
         } catch (RuntimeException e) {

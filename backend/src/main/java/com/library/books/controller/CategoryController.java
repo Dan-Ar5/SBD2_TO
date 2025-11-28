@@ -20,14 +20,16 @@ import com.library.users.model.RoleConstants;
 
 public class CategoryController implements HttpHandler {
     private final CategoryService categoryService;
-    public CategoryController(CategoryService categoryService) {
+    private final AuthMiddleware authMiddleware;
+    public CategoryController(CategoryService categoryService, AuthMiddleware authMiddleware) {
         this.categoryService = categoryService;    
+        this.authMiddleware = authMiddleware;
     }
 
     @Override
     public void handle(HttpExchange ex) throws IOException {
         try {
-            AuthMiddleware.requireAuth(ex);
+            authMiddleware.requireAuth(ex);
             String path = ex.getRequestURI().getPath();
             String method = ex.getRequestMethod();
 
@@ -139,12 +141,6 @@ public class CategoryController implements HttpHandler {
                 pagination.sortDir = params.get("sortDir");
             }
             
-            // Validar pagination
-            if (!pagination.isValid()) {
-                JsonUtil.sendError(ex, "Parámetros de paginación inválidos. Page debe ser >= 1, size debe ser entre 1 y 100", 400);
-                return;
-            }
-            
             PaginatedResponse<CategoryResponse> categories = categoryService.getAllCategories(pagination);
             JsonUtil.sendResponse(ex, ApiResponse.success("Categorías obtenidas exitosamente", categories, 200));
             
@@ -177,7 +173,7 @@ public class CategoryController implements HttpHandler {
     private void createCategory(HttpExchange ex) throws IOException {
         try {
             // Verificar que el usuario tenga rol de ADMIN
-            AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
+            authMiddleware.requireRole(ex, RoleConstants.ADMIN);
             
             CreateUpdateCategoryRequest req = JsonUtil.readJson(ex, CreateUpdateCategoryRequest.class);
             categoryService.createCategory(req);
@@ -205,7 +201,7 @@ public class CategoryController implements HttpHandler {
     private void updateCategory(HttpExchange ex, long categoryId) throws IOException {
         try {
             // Verificar que el usuario tenga rol de ADMIN
-            AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
+            authMiddleware.requireRole(ex, RoleConstants.ADMIN);
             
             CreateUpdateCategoryRequest req = JsonUtil.readJson(ex, CreateUpdateCategoryRequest.class);
             categoryService.updateCategory(categoryId, req);
@@ -218,7 +214,7 @@ public class CategoryController implements HttpHandler {
     private void deleteCategory(HttpExchange ex, long categoryId) throws IOException {
         try {
             // Verificar que el usuario tenga rol de ADMIN
-            AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
+            authMiddleware.requireRole(ex, RoleConstants.ADMIN);
             
             categoryService.deleteCategory(categoryId);
             JsonUtil.sendResponse(ex, ApiResponse.success("Categoría eliminada exitosamente", null, 200));

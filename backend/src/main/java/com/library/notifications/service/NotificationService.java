@@ -12,7 +12,7 @@ import com.library.notifications.model.Notification;
 import com.library.notifications.repository.NotificationRepository;
 import com.library.books.model.Book;
 import com.library.books.repository.category.CategoryRepository;
-// TODO: Implementar cuando esté disponible el módulo de loans
+// Implementar cuando esté disponible el módulo de loans
 // import com.library.loans.model.Loan;
 // import com.library.loans.repository.LoanRepository;
 import com.library.common.dto.PaginatedResponse;
@@ -22,7 +22,7 @@ import com.library.common.dto.PaginationRequest;
 public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final CategoryRepository categoryRepository;
-    // TODO: Descomentar cuando esté disponible el módulo de loans
+    // Descomentar cuando esté disponible el módulo de loans
     // private final LoanRepository loanRepository = new LoanRepository();
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 
@@ -192,7 +192,7 @@ public class NotificationService {
         if (notification.getUserId() == null) return;
 
         try {
-            // TODO: Implementar cuando esté disponible el módulo de loans y users
+            // Implementar cuando esté disponible el módulo de loans y users
             // Buscar el email del usuario a través del loan (si existe) o UserRepository
             /*
             List<Loan> userLoans = loanRepository.findActiveLoansByUser(notification.getUserId());
@@ -233,7 +233,7 @@ public class NotificationService {
         try {
             System.out.println("Verificando préstamos próximos a vencer...");
             
-            // TODO: Descomentar cuando esté disponible el módulo de loans
+            // Descomentar cuando esté disponible el módulo de loans
             /*
             // Buscar préstamos que vencen en 3 días
             List<Loan> dueIn3Days = loanRepository.findLoansWithDueDateInDays(3);

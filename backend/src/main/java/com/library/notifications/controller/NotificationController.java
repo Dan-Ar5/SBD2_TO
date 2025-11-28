@@ -18,15 +18,17 @@ import com.library.users.model.RoleConstants;
 
 public class NotificationController implements HttpHandler {
     private final NotificationService notificationService ;
+    private final AuthMiddleware authMiddleware;
 
-    public NotificationController(NotificationService notificationService) {
-        this.notificationService = notificationService;    
+    public NotificationController(NotificationService notificationService, AuthMiddleware authMiddleware) {
+        this.notificationService = notificationService;
+        this.authMiddleware = authMiddleware;
     }
 
     @Override
     public void handle(HttpExchange ex) throws IOException {
         try {
-            AuthMiddleware.requireAuth(ex);
+            authMiddleware.requireAuth(ex);
             String path = ex.getRequestURI().getPath();
             String method = ex.getRequestMethod();
 
@@ -110,15 +112,15 @@ public class NotificationController implements HttpHandler {
     }
 
     private void getAllNotifications(HttpExchange ex) throws IOException {
-        long currentUserId = AuthMiddleware.requireAuth(ex);
-        long currentRole = AuthMiddleware.getRoleFromToken(ex);
+        long currentUserId = authMiddleware.requireAuth(ex);
+        long currentRole = authMiddleware.getRoleFromToken(ex);
         
         // Si es admin, puede ver todas las notificaciones con paginación
         // Si es usuario normal, solo ve sus propias notificaciones
         if (currentRole == RoleConstants.ADMIN) {
             // Obtener parámetros de paginación básicos
             PaginationRequest paginationRequest = new PaginationRequest();
-            paginationRequest.validate();
+            // paginationRequest.validate();
             PaginatedResponse<NotificationResponse> response = notificationService.getAllNotifications(paginationRequest);
             JsonUtil.sendResponse(ex, ApiResponse.success("Todas las notificaciones", response, 200));
         } else {
@@ -130,7 +132,7 @@ public class NotificationController implements HttpHandler {
 
     private void createNotification(HttpExchange ex) throws IOException {
         // Solo admins pueden crear notificaciones
-        AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
+        authMiddleware.requireRole(ex, RoleConstants.ADMIN);
 
         CreateNotificationRequest request = JsonUtil.readJson(ex, CreateNotificationRequest.class);
         
@@ -157,8 +159,8 @@ public class NotificationController implements HttpHandler {
     private void filterNotifications(HttpExchange ex) throws IOException {
         FilterNotificationRequest request = JsonUtil.readJson(ex, FilterNotificationRequest.class);
         
-        long currentUserId = AuthMiddleware.requireAuth(ex);
-        long currentRole = AuthMiddleware.getRoleFromToken(ex);
+        long currentUserId = authMiddleware.requireAuth(ex);
+        long currentRole = authMiddleware.getRoleFromToken(ex);
         
         // Si no es admin, solo puede filtrar sus propias notificaciones
         if (currentRole != RoleConstants.ADMIN) {
@@ -170,13 +172,13 @@ public class NotificationController implements HttpHandler {
     }
 
     private void getUnreadNotifications(HttpExchange ex) throws IOException {
-        long currentUserId = AuthMiddleware.requireAuth(ex);
+        long currentUserId = authMiddleware.requireAuth(ex);
         List<NotificationResponse> notifications = notificationService.getUnreadNotifications(currentUserId);
         JsonUtil.sendResponse(ex, ApiResponse.success("Notificaciones no leídas", notifications, 200));
     }
 
     private void getUnreadCount(HttpExchange ex) throws IOException {
-        long currentUserId = AuthMiddleware.requireAuth(ex);
+        long currentUserId = authMiddleware.requireAuth(ex);
         long count = notificationService.getUnreadCount(currentUserId);
         JsonUtil.sendResponse(ex, ApiResponse.success("Conteo de no leídas", count, 200));
     }
@@ -191,7 +193,7 @@ public class NotificationController implements HttpHandler {
         //long currentUserId = AuthMiddleware.requireAuth(ex);
         //long currentRole = AuthMiddleware.getRoleFromToken(ex);
         
-        // TODO: Agregar verificación de pertenencia de la notificación si no es admin
+        // Agregar verificación de pertenencia de la notificación si no es admin
         // Por ahora, permitir marcar como leída
         
         notificationService.markAsRead(notificationId);
@@ -199,14 +201,14 @@ public class NotificationController implements HttpHandler {
     }
 
     private void markAllAsRead(HttpExchange ex) throws IOException {
-        long currentUserId = AuthMiddleware.requireAuth(ex);
+        long currentUserId = authMiddleware.requireAuth(ex);
         notificationService.markAllAsReadForUser(currentUserId);
         JsonUtil.sendResponse(ex, ApiResponse.success("Todas las notificaciones marcadas como leídas", null, 200));
     }
 
     private void deleteNotification(HttpExchange ex, long notificationId) throws IOException {
         // Solo admins pueden eliminar notificaciones
-        AuthMiddleware.requireRole(ex, RoleConstants.ADMIN);
+        authMiddleware.requireRole(ex, RoleConstants.ADMIN);
         
         notificationService.deleteNotification(notificationId);
         JsonUtil.sendResponse(ex, ApiResponse.success("Notificación eliminada exitosamente", null, 200));
