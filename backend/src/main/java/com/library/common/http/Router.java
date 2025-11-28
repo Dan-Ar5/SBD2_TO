@@ -3,19 +3,33 @@ package com.library.common.http;
 import java.util.List;
 
 import com.library.auth.controller.AuthController;
-import com.library.users.controller.UserController;
+import com.library.books.controller.CategoryController;
+import com.library.books.controller.AuthorController;
+import com.library.books.controller.BookController;
 import com.sun.net.httpserver.HttpServer;
 
 public class Router {
 
-    public static void registerRoutes(HttpServer server, AuthController authController, UserController userController) {
+    public static void registerRoutes(
+            HttpServer server,
+            AuthController authController,
+            CategoryController categoryController,
+            AuthorController authorController,
+            BookController bookController) {
+
         CorsMiddleware cors = CorsMiddleware.getInstance();
         RequestLoggerMiddleware logger = RequestLoggerMiddleware.getInstance();
 
         server.createContext("/api/auth", new GlobalExceptionHandler(authController))
                 .getFilters().addAll(List.of(cors, logger));
 
-        server.createContext("/api/users", new GlobalExceptionHandler(userController))
+        server.createContext("/api/categories", new GlobalExceptionHandler(categoryController))
+                .getFilters().addAll(List.of(cors, logger));
+
+        server.createContext("/api/authors", new GlobalExceptionHandler(authorController))
+                .getFilters().addAll(List.of(cors, logger));
+
+        server.createContext("/api/books", new GlobalExceptionHandler(bookController))
                 .getFilters().addAll(List.of(cors, logger));
     }
 }

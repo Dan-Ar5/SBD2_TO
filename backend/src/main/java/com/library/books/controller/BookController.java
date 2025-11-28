@@ -1,226 +1,115 @@
 package com.library.books.controller;
 
 import java.io.IOException;
-import java.util.List;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.Map;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
-
 import com.library.auth.security.AuthMiddleware;
-import com.library.books.dto.book.BookDetailResponse;
-import com.library.books.dto.book.BookResponse;
-import com.library.books.dto.book.CreateUpdateBookWithImageRequest;
-import com.library.books.dto.book.FilterBookRequest;
+import com.library.books.dto.book.BookFilterRequest;
+import com.library.books.dto.book.BookRequest;
 import com.library.books.service.BookService;
-import com.library.common.dto.PaginatedResponse;
 import com.library.common.dto.PaginationRequest;
 import com.library.common.http.ApiResponse;
 import com.library.common.http.JsonUtil;
-import com.library.users.model.RoleConstants;
+import com.library.users.model.Role;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
 
 public class BookController implements HttpHandler {
+
     private final BookService bookService;
     private final AuthMiddleware authMiddleware;
 
     public BookController(BookService bookService, AuthMiddleware authMiddleware) {
-        // Inyección de dependencias
         this.bookService = bookService;
         this.authMiddleware = authMiddleware;
     }
 
     @Override
     public void handle(HttpExchange ex) throws IOException {
-        try {
-            authMiddleware.requireAuth(ex);
-            String path = ex.getRequestURI().getPath();
-            String method = ex.getRequestMethod();
+        String path = ex.getRequestURI().getPath();
+        String method = ex.getRequestMethod();
 
-            // GET /api/books - Obtener todos los libros
-            if ("GET".equals(method) && path.equals("/api/books")) {
-                getAllBooks(ex);
-                return;
-            }
-
-            // POST /api/books - Crear un nuevo libro
-            if ("POST".equals(method) && path.equals("/api/books")) {
-                createBook(ex);
-                return;
-            }
-
-            // POST /api/books/filter - Filtrar libros
-            if ("POST".equals(method) && path.equals("/api/books/filter")) {
-                filterBooks(ex);
-                return;
-            }
-
-            // GET /api/books/{id} - Obtener libro por ID
-            if ("GET".equals(method) && path.startsWith("/api/books/")) {
-                String[] pathParts = path.split("/");
-                if (pathParts.length == 4) {
-                    try {
-                        long bookId = Long.parseLong(pathParts[3]);
-                        getBookById(ex, bookId);
-                        return;
-                    } catch (NumberFormatException e) {
-                        JsonUtil.sendError(ex, "ID de libro inválido", 400);
-                        return;
-                    }
-                }
-            }
-
-            // PUT /api/books/{id} - Actualizar libro por ID
-            if ("PUT".equals(method) && path.startsWith("/api/books/")) {
-                String[] pathParts = path.split("/");
-                if (pathParts.length == 4) {
-                    try {
-                        long bookId = Long.parseLong(pathParts[3]);
-                        updateBook(ex, bookId);
-                        return;
-                    } catch (NumberFormatException e) {
-                        JsonUtil.sendError(ex, "ID de libro inválido", 400);
-                        return;
-                    }
-                }
-            }
-
-            // DELETE /api/books/{id} - Eliminar libro por ID
-            if ("DELETE".equals(method) && path.startsWith("/api/books/")) {
-                String[] pathParts = path.split("/");
-                if (pathParts.length == 4) {
-                    try {
-                        long bookId = Long.parseLong(pathParts[3]);
-                        deleteBook(ex, bookId);
-                        return;
-                    } catch (NumberFormatException e) {
-                        JsonUtil.sendError(ex, "ID de libro inválido", 400);
-                        return;
-                    }
-                }
-            }
-
+        if (path.equals("/api/books") && "GET".equals(method)) {
+            getAllBooks(ex);
+        } else if (path.equals("/api/books") && "POST".equals(method)) {
+            authMiddleware.requireRole(ex, Role.ADMIN.getRoleId());
+            createBook(ex);
+        } else if (path.matches("/api/books/\\d+") && "GET".equals(method)) {
+            getBookById(ex, extractId(path));
+        } else if (path.matches("/api/books/\\d+") && "PUT".equals(method)) {
+            authMiddleware.requireRole(ex, Role.ADMIN.getRoleId());
+            updateBook(ex, extractId(path));
+        } else if (path.matches("/api/books/\\d+") && "DELETE".equals(method)) {
+            authMiddleware.requireRole(ex, Role.ADMIN.getRoleId());
+            deleteBook(ex, extractId(path));
+        } else {
             JsonUtil.sendError(ex, "Endpoint no encontrado", 404);
-
-        } catch (Exception e) {
-            JsonUtil.sendError(ex, e.getMessage(), 500);
         }
     }
 
     private void getAllBooks(HttpExchange ex) throws IOException {
-        try {
-            // Obtener parámetros de query para paginación
-            String query = ex.getRequestURI().getQuery();
-            Map<String, String> params = parseQueryParams(query);
+        String query = ex.getRequestURI().getQuery();
+        BookFilterRequest req = new BookFilterRequest();
+        PaginationRequest base = PaginationRequest.fromQuery(query);
+        req.page = base.page;
+        req.size = base.size;
+        req.sortBy = base.sortBy;
+        req.sortDir = base.sortDir;
 
-            // Crear objeto PaginationRequest con valores por defecto
-            PaginationRequest pagination = new PaginationRequest();
+        Map<String, String> params = parseQueryParams(query);
+        if (params.containsKey("search"))
+            req.search = params.get("search");
+        if (params.containsKey("category"))
+            req.categoryId = Long.parseLong(params.get("category"));
 
-            // Parsear parámetros si están presentes
-            if (params.get("page") != null) {
-                try {
-                    pagination.page = Integer.parseInt(params.get("page"));
-                } catch (NumberFormatException e) {
-                    JsonUtil.sendError(ex, "Parámetro 'page' debe ser un número válido", 400);
-                    return;
-                }
-            }
-
-            if (params.get("size") != null) {
-                try {
-                    pagination.size = Integer.parseInt(params.get("size"));
-                } catch (NumberFormatException e) {
-                    JsonUtil.sendError(ex, "Parámetro 'size' debe ser un número válido", 400);
-                    return;
-                }
-            }
-
-            if (params.get("sortBy") != null) {
-                pagination.sortBy = params.get("sortBy");
-            }
-
-            if (params.get("sortDir") != null) {
-                pagination.sortDir = params.get("sortDir");
-            }
-
-            PaginatedResponse<BookResponse> books = bookService.getAllBooks(pagination);
-            JsonUtil.sendResponse(ex, ApiResponse.success("Libros obtenidos exitosamente", books, 200));
-
-        } catch (Exception e) {
-            JsonUtil.sendError(ex, "Error interno del servidor: " + e.getMessage(), 500);
-        }
+        var response = bookService.getAllBooks(req);
+        JsonUtil.sendResponse(ex, ApiResponse.success("Libros listados", response, 200));
     }
 
-    // Método auxiliar para parsear parámetros de query
+    private void getBookById(HttpExchange ex, long id) throws IOException {
+        var response = bookService.getBookById(id);
+        JsonUtil.sendResponse(ex, ApiResponse.success("Libro encontrado", response, 200));
+    }
+
+    private void createBook(HttpExchange ex) throws IOException {
+        var req = JsonUtil.readJson(ex, BookRequest.class);
+        bookService.createBook(req);
+        JsonUtil.sendResponse(ex, ApiResponse.success("Libro creado", null, 201));
+    }
+
+    private void updateBook(HttpExchange ex, long id) throws IOException {
+        var req = JsonUtil.readJson(ex, BookRequest.class);
+        bookService.updateBook(id, req);
+        JsonUtil.sendResponse(ex, ApiResponse.success("Libro actualizado", null, 200));
+    }
+
+    private void deleteBook(HttpExchange ex, long id) throws IOException {
+        bookService.deleteBook(id);
+        JsonUtil.sendResponse(ex, ApiResponse.success("Libro eliminado", null, 200));
+    }
+
+    private long extractId(String path) {
+        String[] parts = path.split("/");
+        return Long.parseLong(parts[parts.length - 1]);
+    }
+
     private Map<String, String> parseQueryParams(String query) {
-        Map<String, String> params = new java.util.HashMap<>();
-        if (query != null && !query.isEmpty()) {
-            String[] pairs = query.split("&");
-            for (String pair : pairs) {
-                String[] keyValue = pair.split("=", 2);
-                if (keyValue.length == 2) {
-                    try {
-                        String key = java.net.URLDecoder.decode(keyValue[0], "UTF-8");
-                        String value = java.net.URLDecoder.decode(keyValue[1], "UTF-8");
-                        params.put(key, value);
-                    } catch (Exception e) {
-                        // Ignorar parámetros mal formados
-                    }
+        Map<String, String> params = new HashMap<>();
+        if (query == null || query.isEmpty())
+            return params;
+        for (String pair : query.split("&")) {
+            String[] idx = pair.split("=");
+            if (idx.length == 2) {
+                try {
+                    params.put(URLDecoder.decode(idx[0], StandardCharsets.UTF_8),
+                            URLDecoder.decode(idx[1], StandardCharsets.UTF_8));
+                } catch (Exception ignored) {
                 }
             }
         }
         return params;
-    }
-
-    private void createBook(HttpExchange ex) throws IOException {
-        try {
-            // Verificar que el usuario tenga rol de ADMIN
-            authMiddleware.requireRole(ex, RoleConstants.ADMIN);
-
-            CreateUpdateBookWithImageRequest req = JsonUtil.readJson(ex, CreateUpdateBookWithImageRequest.class);
-            bookService.createBook(req);
-            JsonUtil.sendResponse(ex, ApiResponse.success("Libro creado exitosamente", null, 201));
-        } catch (RuntimeException e) {
-            JsonUtil.sendError(ex, e.getMessage(), 403);
-        }
-    }
-
-    private void filterBooks(HttpExchange ex) throws IOException {
-        FilterBookRequest req = JsonUtil.readJson(ex, FilterBookRequest.class);
-        List<BookResponse> books = bookService.filterBooks(req);
-        JsonUtil.sendResponse(ex, ApiResponse.success("Libros filtrados obtenidos exitosamente", books, 200));
-    }
-
-    private void getBookById(HttpExchange ex, long bookId) throws IOException {
-        BookDetailResponse book = bookService.getBookById(bookId);
-        if (book != null) {
-            JsonUtil.sendResponse(ex, ApiResponse.success("Libro obtenido exitosamente", book, 200));
-        } else {
-            JsonUtil.sendError(ex, "Libro no encontrado", 404);
-        }
-    }
-
-    private void updateBook(HttpExchange ex, long bookId) throws IOException {
-        try {
-            // Verificar que el usuario tenga rol de ADMIN
-            authMiddleware.requireRole(ex, RoleConstants.ADMIN);
-
-            CreateUpdateBookWithImageRequest req = JsonUtil.readJson(ex, CreateUpdateBookWithImageRequest.class);
-            bookService.updateBook(bookId, req);
-            JsonUtil.sendResponse(ex, ApiResponse.success("Libro actualizado exitosamente", null, 200));
-        } catch (RuntimeException e) {
-            JsonUtil.sendError(ex, e.getMessage(), 403);
-        }
-    }
-
-    private void deleteBook(HttpExchange ex, long bookId) throws IOException {
-        try {
-            // Verificar que el usuario tenga rol de ADMIN
-            authMiddleware.requireRole(ex, RoleConstants.ADMIN);
-
-            bookService.deleteBook(bookId);
-            JsonUtil.sendResponse(ex, ApiResponse.success("Libro eliminado exitosamente", null, 200));
-        } catch (RuntimeException e) {
-            JsonUtil.sendError(ex, e.getMessage(), 403);
-        }
     }
 }

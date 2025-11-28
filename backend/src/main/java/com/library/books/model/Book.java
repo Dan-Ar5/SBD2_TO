@@ -3,85 +3,105 @@ package com.library.books.model;
 import java.util.List;
 
 public class Book {
-    private long bookId;
+    private Long bookId;
     private String title;
     private String publisher;
-    private List<Author> authors; // Lista de autores
+    private List<String> authors;
     private int publicationYear;
     private String isbn;
-    private long categoryId;
+    private Long categoryId;
     private String coverImage;
     private String description;
-    private String createdAt;
-    private String updatedAt;
+    private int stock;
+    private int availableStock;
 
-    // Constructors, getters, and setters
-    public Book() {
-    }
-    public long getBookId() {
+    public Book() {}
+
+    public Long getBookId() {
         return bookId;
     }
-    public void setBookId(long bookId) {
+
+    public void setBookId(Long bookId) {
         this.bookId = bookId;
     }
+
     public String getTitle() {
         return title;
     }
+
     public void setTitle(String title) {
         this.title = title;
     }
+
     public String getPublisher() {
         return publisher;
     }
+
     public void setPublisher(String publisher) {
         this.publisher = publisher;
     }
+
     public int getPublicationYear() {
         return publicationYear;
     }
+
     public void setPublicationYear(int publicationYear) {
         this.publicationYear = publicationYear;
     }
+
     public String getIsbn() {
         return isbn;
     }
+
     public void setIsbn(String isbn) {
         this.isbn = isbn;
     }
-    public long getCategoryId() {
+
+    public Long getCategoryId() {
         return categoryId;
     }
-    public void setCategoryId(long categoryId) {
+
+    public void setCategoryId(Long categoryId) {
         this.categoryId = categoryId;
     }
+
     public String getCoverImage() {
         return coverImage;
     }
+
     public void setCoverImage(String coverImage) {
         this.coverImage = coverImage;
     }
+
     public String getDescription() {
         return description;
     }
+
     public void setDescription(String description) {
         this.description = description;
     }
-    public String getCreatedAt() {
-        return createdAt;
+
+    public int getStock() {
+        return stock;
     }
-    public void setCreatedAt(String createdAt) {
-        this.createdAt = createdAt;
+
+    public void setStock(int stock) {
+        this.stock = stock;
     }
-    public String getUpdatedAt() {
-        return updatedAt;
+
+    public int getAvailableStock() {
+        return availableStock;
     }
-    public void setUpdatedAt(String updatedAt) {
-        this.updatedAt = updatedAt;
+
+    public void setAvailableStock(int availableStock) {
+        this.availableStock = availableStock;
     }
-    public List<Author> getAuthors() {
+
+    public List<String> getAuthors() {
         return authors;
     }
-    public void setAuthors(List<Author> authors) {
+
+    public void setAuthors(List<String> authors) {
         this.authors = authors;
     }
 }

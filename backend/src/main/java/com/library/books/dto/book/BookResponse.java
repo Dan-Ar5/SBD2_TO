@@ -1,15 +1,20 @@
 package com.library.books.dto.book;
 
+import java.util.List;
+
 public class BookResponse {
-    public long bookId;
+    public Long bookId;
     public String title;
-    public String author;
+    public List<String> authors;
     public String publisher;
-    public int publicationYear;
+    public Integer publicationYear;
     public String isbn;
-    public long categoryId;
+    public Long categoryId;
+    public String categoryName;
     public String coverImage;
     public String description;
+    public int stock;
+    public int availableStock;
+    public String status;
     public String createdAt;
-    public String updatedAt;
 }

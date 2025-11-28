@@ -31,6 +31,7 @@ import com.library.common.exception.ForbiddenException;
 import com.library.common.exception.ResourceNotFoundException;
 import com.library.common.exception.UnauthorizedException;
 import com.library.common.security.PasswordEncoder;
+import com.library.common.storage.ImageService;
 import com.library.users.model.Role;
 import com.library.users.model.User;
 import com.library.users.model.UserBuilder;
@@ -42,18 +43,21 @@ public class AuthService {
     private final IPasswordResetTokenRepository resetRepo;
     private final IRevokedTokenRepository revokedRepo;
     private final JwtTokenService jwtTokenService;
+    private final ImageService imageService;
 
     public AuthService(
             IUserRepository userRepo,
             IActivationTokenRepository activationRepo,
             IPasswordResetTokenRepository resetRepo,
             IRevokedTokenRepository revokedRepo,
-            JwtTokenService jwtTokenService) {
+            JwtTokenService jwtTokenService,
+            ImageService imageService) {
         this.userRepo = userRepo;
         this.activationRepo = activationRepo;
         this.resetRepo = resetRepo;
         this.revokedRepo = revokedRepo;
         this.jwtTokenService = jwtTokenService;
+        this.imageService = imageService;
     }
 
     public RegisterResponse register(RegisterRequest req) {
@@ -290,9 +294,23 @@ public class AuthService {
             user.setDni(req.dni);
             changed = true;
         }
-        if (req.profileImage != null && !req.profileImage.equals(user.getProfileImage())) {
-            user.setProfileImage(req.profileImage);
-            changed = true;
+        if (req.profileImage != null) {
+            if (req.profileImage.isEmpty()) {
+                if (user.getProfileImage() != null) {
+                    imageService.delete(user.getProfileImage());
+                    user.setProfileImage(null);
+                    changed = true;
+                }
+            }
+            else if (!req.profileImage.equals(user.getProfileImage())) {
+                if (user.getProfileImage() != null) {
+                    imageService.delete(user.getProfileImage());
+                }
+
+                String path = imageService.save(req.profileImage, "profiles");
+                user.setProfileImage(path);
+                changed = true;
+            }
         }
         return changed;
     }

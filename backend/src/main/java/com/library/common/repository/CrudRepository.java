@@ -5,23 +5,39 @@ import java.util.List;
 public interface CrudRepository<T, ID> {
     void save(T entity);
 
-    void update(T entity);
-
-    void delete(ID id);
-
     T findById(ID id);
 
     List<T> findAll();
 
-    List<T> findAll(int offset, int limit);
+    default void update(T entity) {
+        throw new UnsupportedOperationException("update() no implementado.");
+    }
 
-    List<T> findAll(int offset, int limit, String sortBy, String sortDirection);
+    default void delete(ID id) {
+        throw new UnsupportedOperationException("delete() no implementado.");
+    }
 
-    List<T> findAll(int offset, int limit, String sortBy, String sortDirection, String search);
+    default boolean existsById(ID id) {
+        throw new UnsupportedOperationException("existsById() no implementado.");
+    }
 
-    boolean existsById(ID id);
+    default List<T> findAll(int offset, int limit) {
+        throw new UnsupportedOperationException("Paginación simple no implementada.");
+    }
 
-    long countAll();
+    default List<T> findAll(int offset, int limit, String sortBy, String sortDirection) {
+        throw new UnsupportedOperationException("Paginación con ordenamiento no implementada.");
+    }
 
-    long countAll(String search);
+    default List<T> findAll(int offset, int limit, String sortBy, String sortDirection, String search) {
+        throw new UnsupportedOperationException("Búsqueda avanzada no implementada.");
+    }
+
+    default long countAll() {
+        throw new UnsupportedOperationException("countAll() no implementado.");
+    }
+
+    default long countAll(String search) {
+        throw new UnsupportedOperationException("countAll(String search) no implementado.");
+    }
 }

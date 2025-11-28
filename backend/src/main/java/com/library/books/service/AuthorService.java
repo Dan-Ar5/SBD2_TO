@@ -1,90 +1,86 @@
 package com.library.books.service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
+import com.library.books.dto.author.AuthorFilterRequest;
+import com.library.books.dto.author.AuthorRequest;
 import com.library.books.dto.author.AuthorResponse;
-import com.library.books.dto.author.CreateUpdateAuthorRequest;
 import com.library.books.model.Author;
-import com.library.books.repository.author.AuthorRepository;
+import com.library.books.repository.author.IAuthorRepository;
+import com.library.books.validation.author.AuthorDeletionValidator;
+import com.library.books.validation.author.CompositeCreateAuthorValidator;
+import com.library.books.validation.author.CompositeUpdateAuthorValidator;
+import com.library.common.dto.PaginatedResponse;
+import com.library.common.exception.ResourceNotFoundException;
 
 public class AuthorService {
-    private final AuthorRepository authorRepository = new AuthorRepository();
-    
-    /**
-     * Crea un nuevo autor
-     * @param request Datos del autor a crear
-     */
-    public void createAuthor(CreateUpdateAuthorRequest request) {
+
+    private final IAuthorRepository authorRepo;
+
+    public AuthorService(IAuthorRepository authorRepo) {
+        this.authorRepo = authorRepo;
+    }
+
+    public PaginatedResponse<AuthorResponse> getAllAuthors(AuthorFilterRequest req) {
+        List<Author> authors = authorRepo.findAll(
+                req.getOffset(), req.size, req.sortBy, req.sortDir, req.search);
+        long total = authorRepo.countAll(req.search);
+
+        List<AuthorResponse> responses = authors.stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+
+        return new PaginatedResponse<>(responses, req.page, req.size, total, req.sortBy, req.sortDir);
+    }
+
+    public AuthorResponse getAuthorById(long id) {
+        Author author = authorRepo.findById(id);
+        if (author == null)
+            throw new ResourceNotFoundException("Autor no encontrado.");
+        return mapToResponse(author);
+    }
+
+    public void createAuthor(AuthorRequest req) {
+        new CompositeCreateAuthorValidator(authorRepo).validate(req);
+
         Author author = new Author();
-        mapRequestToEntity(request, author);
-        authorRepository.save(author);
+        author.setFirstName(req.firstName.trim());
+        author.setLastName(req.lastName.trim());
+        author.setBiography(req.biography);
+
+        authorRepo.save(author);
     }
-    
-    /**
-     * Obtiene todos los autores
-     * @return Lista de todos los autores
-     */
-    public List<AuthorResponse> findAll() {
-        List<Author> authors = authorRepository.findAll();
-        return authors.stream().map(this::mapEntityToResponse).toList();
+
+    public void updateAuthor(long id, AuthorRequest req) {
+        Author author = authorRepo.findById(id);
+        if (author == null)
+            throw new ResourceNotFoundException("Autor no encontrado.");
+
+        new CompositeUpdateAuthorValidator(authorRepo, id).validate(req);
+
+        author.setFirstName(req.firstName.trim());
+        author.setLastName(req.lastName.trim());
+        author.setBiography(req.biography);
+
+        authorRepo.update(author);
     }
-    
-    /**
-     * Busca un autor por su ID
-     * @param authorId ID del autor a buscar
-     * @return El autor encontrado o null si no existe
-     */
-    public AuthorResponse findById(long authorId) {
-        Author author = authorRepository.findById(authorId);
-        if (author != null) {
-            return mapEntityToResponse(author);
-        }
-        return null;
+
+    public void deleteAuthor(long id) {
+        if (authorRepo.findById(id) == null)
+            throw new ResourceNotFoundException("Autor no encontrado.");
+
+        new AuthorDeletionValidator(authorRepo).validate(id);
+
+        authorRepo.delete(id);
     }
-    
-    /**
-     * Actualiza un autor existente
-     * @param authorId ID del autor a actualizar
-     * @param request Nuevos datos del autor
-     */
-    public void updateAuthor(long authorId, CreateUpdateAuthorRequest request) {
-        Author author = authorRepository.findById(authorId);
-        if (author != null) {
-            mapRequestToEntity(request, author);
-            authorRepository.update(author);
-        }
-    }
-    
-    /**
-     * Elimina un autor
-     * @param authorId ID del autor a eliminar
-     */
-    public void deleteAuthor(long authorId) {
-        authorRepository.delete(authorId);
-    }
-    
-    // ================ MÉTODOS PRIVADOS ================
-    
-    /**
-     * Mapea los datos del request a la entidad Author
-     */
-    private void mapRequestToEntity(CreateUpdateAuthorRequest request, Author author) {
-        author.setFirstName(request.firstName);
-        author.setLastName(request.lastName);
-        author.setBiography(request.biography);
-        author.setIsPrimary(request.isPrimary);
-    }
-    
-    /**
-     * Mapea la entidad Author a AuthorResponse
-     */
-    private AuthorResponse mapEntityToResponse(Author author) {
-        AuthorResponse response = new AuthorResponse();
-        response.authorId = author.getAuthorId();
-        response.firstName = author.getFirstName();
-        response.lastName = author.getLastName();
-        response.biography = author.getBiography();
-        response.isPrimary = author.isPrimary();
-        return response;
+
+    private AuthorResponse mapToResponse(Author a) {
+        AuthorResponse res = new AuthorResponse();
+        res.authorId = a.getAuthorId();
+        res.firstName = a.getFirstName();
+        res.lastName = a.getLastName();
+        res.biography = a.getBiography();
+        return res;
     }
 }

@@ -3,188 +3,130 @@ package com.library.books.service;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import com.library.books.dto.book.BookDetailResponse;
+import com.library.books.dto.book.BookFilterRequest;
+import com.library.books.dto.book.BookRequest;
 import com.library.books.dto.book.BookResponse;
-import com.library.books.dto.book.CreateUpdateBookWithImageRequest;
-import com.library.books.dto.book.FilterBookRequest;
 import com.library.books.model.Book;
-import com.library.books.repository.book.BookRepository;
-import com.library.books.repository.category.CategoryRepository;
-import com.library.books.repository.ratings.RatingRepository;
+import com.library.books.repository.author.IAuthorRepository;
+import com.library.books.repository.book.IBookRepository;
+import com.library.books.repository.category.ICategoryRepository;
+import com.library.books.validation.book.CompositeCreateBookValidator;
+import com.library.books.validation.book.CompositeUpdateBookValidator;
 import com.library.common.dto.PaginatedResponse;
-import com.library.common.dto.PaginationRequest;
+import com.library.common.exception.ResourceNotFoundException;
 import com.library.common.storage.ImageService;
-import com.library.notifications.service.NotificationService;
-import com.library.common.exception.ResourceNotFoundException; // Asumo que creaste esta excepción
 
 public class BookService {
-    
-    // 1. Inyección de Dependencias: Fundamental para Testabilidad
-    private final BookRepository bookRepository;
-    private final NotificationService notificationService;
-    private final RatingRepository ratingRepository;
-    //private final LoansRepository loansRepository;
-    public BookService(BookRepository bookRepository, RatingRepository ratingRepository,CategoryRepository categoryRepository, NotificationService notificationService) {
-        this.bookRepository = bookRepository;
-        this.ratingRepository = ratingRepository;
-        this.notificationService = notificationService;
+
+    private final IBookRepository bookRepo;
+    private final ICategoryRepository categoryRepo;
+    private final IAuthorRepository authorRepo;
+    private final ImageService imageService;
+
+    public BookService(IBookRepository bookRepo, ICategoryRepository categoryRepo, IAuthorRepository authorRepo, ImageService imageService) {
+        this.bookRepo = bookRepo;
+        this.categoryRepo = categoryRepo;
+        this.authorRepo = authorRepo;
+        this.imageService = imageService;
     }
 
-    public void createBook(CreateUpdateBookWithImageRequest request) {
-        validateBookRequest(request);
+    public PaginatedResponse<BookResponse> getAllBooks(BookFilterRequest req) {
+        List<Book> books = bookRepo.findAll(req.getOffset(), req.size, req.sortBy, req.sortDir, req.search);
+        long total = bookRepo.countAll(req.search);
 
-        Book book = new Book();
-        mapRequestToEntity(request, book);
-
-        // Lógica de Imagen encapsulada
-        handleImageUpload(book, request.coverImage);
-        bookRepository.save(book);
-        // Notificar a usuarios activos sobre el nuevo libro
-        notificationService.notifyNewBookAdded(book);
-    }
-
-    public void updateBook(long bookId, CreateUpdateBookWithImageRequest request) {
-        validateBookRequest(request);
-
-        Book book = bookRepository.findById(bookId);
-        if (book == null) {
-            throw new ResourceNotFoundException("Libro no encontrado con ID: " + bookId);
-        }
-
-        mapRequestToEntity(request, book);
-        
-        // Lógica de reemplazo/eliminación de imagen
-        handleImageUpdate(book, request);
-
-        bookRepository.update(book);
-    }
-
-    public void deleteBook(long bookId) {
-        Book book = bookRepository.findById(bookId);
-        if (book == null) {
-            // Idempotencia: Si ya no existe, consideramos que el borrado fue exitoso
-            return; 
-        }
-
-        // Limpieza de recursos (Imagen)
-        if (book.getCoverImage() != null) {
-            ImageService.deleteImage(book.getCoverImage());
-        }
-        
-        bookRepository.delete(bookId);
-    }
-
-    public BookDetailResponse getBookById(long bookId) {
-        Book book = bookRepository.findById(bookId);
-        if (book == null) {
-            throw new ResourceNotFoundException("Libro no encontrado con ID: " + bookId);
-        }
-        BookDetailResponse response = new BookDetailResponse();
-        response.bookId = book.getBookId();
-        response.title = book.getTitle();
-        response.publisher = book.getPublisher();
-        response.publicationYear = book.getPublicationYear();
-        response.isbn = book.getIsbn();
-        response.categoryId = book.getCategoryId();
-        response.coverImage = book.getCoverImage(); // Aquí podrías generar una URL completa si fuera necesario
-        response.description = book.getDescription();
-        response.createdAt = book.getCreatedAt();
-        response.updatedAt = book.getUpdatedAt();
-        response.authors = bookRepository.getAuthorsByBookId(bookId);
-        response.ratings = ratingRepository.findByBookId(bookId);
-        //response.isAvailable = loansRepository.isBookAvailable(bookId);
-        return response;
-    }
-
-    public List<BookResponse> filterBooks(FilterBookRequest request) {
-        List<Book> booksList = bookRepository.filter(request.title, request.author, request.categoryId);
-        return booksList.stream()
-                .map(this::mapToResponse) // Referencia a método: mucho más limpio
-                .collect(Collectors.toList());
-    }
-
-    public PaginatedResponse<BookResponse> getAllBooks(PaginationRequest paginationRequest) {
-        List<Book> booksList = bookRepository.findAll(
-                paginationRequest.getOffset(),
-                paginationRequest.size,
-                paginationRequest.sortBy,
-                paginationRequest.sortDir);
-
-        List<BookResponse> booksResponse = booksList.stream()
+        List<BookResponse> responses = books.stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
 
-        long totalElements = bookRepository.countAll();
-
-        return new PaginatedResponse<>(
-                booksResponse,
-                paginationRequest.page,
-                paginationRequest.size,
-                totalElements,
-                paginationRequest.sortBy,
-                paginationRequest.sortDir);
+        return new PaginatedResponse<>(responses, req.page, req.size, total, req.sortBy, req.sortDir);
     }
 
-    // --- Métodos Helper Privados (Clean Code) ---
-
-    // 2. Mapper Centralizado: Evita copiar/pegar el bloque de asignación 5 veces
-    private BookResponse mapToResponse(Book book) {
-        BookResponse response = new BookResponse();
-        response.bookId = book.getBookId();
-        response.title = book.getTitle();
-        response.publisher = book.getPublisher();
-        response.publicationYear = book.getPublicationYear();
-        response.isbn = book.getIsbn();
-        response.categoryId = book.getCategoryId();
-        response.coverImage = book.getCoverImage(); // Aquí podrías generar una URL completa si fuera necesario
-        response.description = book.getDescription();
-        response.createdAt = book.getCreatedAt();
-        response.updatedAt = book.getUpdatedAt();
-        return response;
+    public BookResponse getBookById(long id) {
+        Book book = bookRepo.findById(id);
+        if (book == null)
+            throw new ResourceNotFoundException("Libro no encontrado.");
+        return mapToResponse(book);
     }
 
-    private void mapRequestToEntity(CreateUpdateBookWithImageRequest request, Book book) {
-        book.setTitle(request.title);
-        book.setPublisher(request.publisher);
-        book.setPublicationYear(request.publicationYear);
-        book.setIsbn(request.isbn);
-        book.setCategoryId(request.categoryId);
-        book.setDescription(request.description);
+    public void createBook(BookRequest req) {
+        new CompositeCreateBookValidator(bookRepo, categoryRepo, authorRepo).validate(req);
+
+        String imagePath = imageService.save(req.coverImage, "books");
+
+        Book book = new Book();
+        mapRequestToEntity(req, book);
+        book.setCoverImage(imagePath);
+        book.setAvailableStock(req.stock);
+
+        bookRepo.save(book, req.authors);
+
+        // Notificar (si quieres)
     }
 
-    private void handleImageUpload(Book book, String base64Image) {
-        if (base64Image != null && !base64Image.trim().isEmpty()) {
-            String fileName = "cover_" + System.currentTimeMillis() + ".jpg";
-            String imagePath = ImageService.saveBookImage(base64Image, fileName);
-            book.setCoverImage(imagePath);
+    public void updateBook(long id, BookRequest req) {
+        Book book = bookRepo.findById(id);
+        if (book == null)
+            throw new ResourceNotFoundException("Libro no encontrado.");
+
+        new CompositeUpdateBookValidator(bookRepo, categoryRepo, authorRepo, id).validate(req);
+
+        if (req.coverImage != null && !req.coverImage.isEmpty()) {
+            imageService.delete(book.getCoverImage());
+            String newPath = imageService.save(req.coverImage, "books");
+            book.setCoverImage(newPath);
         }
+
+        mapRequestToEntity(req, book);
+
+        // 3. Ajuste de Stock (Lógica simple: si sube stock, sube available)
+        // Nota: Esto requeriría lógica más fina si hay préstamos activos,
+        // por ahora reseteamos o ajustamos diferencialmente.
+        // Simplificación: Admin es responsable de que cuadre.
+
+        bookRepo.update(book, req.authors);
     }
 
-    private void handleImageUpdate(Book book, CreateUpdateBookWithImageRequest request) {
-        // 1. Solicitud de eliminar imagen actual
-        if (request.removeCoverImage && book.getCoverImage() != null) {
-            ImageService.deleteImage(book.getCoverImage());
-            book.setCoverImage(null);
-        }
+    public void deleteBook(long id) {
+        Book book = bookRepo.findById(id);
+        if (book == null)
+            throw new ResourceNotFoundException("Libro no encontrado.");
 
-        // 2. Solicitud de nueva imagen (Reemplazo)
-        if (request.coverImage != null && !request.coverImage.trim().isEmpty()) {
-            // Si ya tenía imagen y no se pidió borrar explícitamente antes, la borramos igual para reemplazarla
-            if (book.getCoverImage() != null) {
-                ImageService.deleteImage(book.getCoverImage());
-            }
-            handleImageUpload(book, request.coverImage);
-        }
+        imageService.delete(book.getCoverImage());
+        bookRepo.delete(id);
     }
 
-    private void validateBookRequest(CreateUpdateBookWithImageRequest request) {
-        if (request == null) throw new IllegalArgumentException("La petición no puede ser nula");
-        if (request.title == null || request.title.trim().isEmpty()) {
-            throw new IllegalArgumentException("El título del libro es obligatorio");
+    private void mapRequestToEntity(BookRequest req, Book book) {
+        book.setTitle(req.title);
+        book.setPublisher(req.publisher);
+        book.setPublicationYear(req.publicationYear);
+        book.setIsbn(req.isbn);
+        book.setCategoryId(req.categoryId);
+        book.setDescription(req.description);
+        book.setStock(req.stock);
+        // Nota: availableStock se maneja con cuidado en updates
+    }
+
+    private BookResponse mapToResponse(Book b) {
+        BookResponse res = new BookResponse();
+        res.bookId = b.getBookId();
+        res.title = b.getTitle();
+        res.authors = b.getAuthors();
+        res.publisher = b.getPublisher();
+        res.publicationYear = b.getPublicationYear();
+        res.isbn = b.getIsbn();
+        res.categoryId = b.getCategoryId();
+        res.coverImage = b.getCoverImage();
+        res.description = b.getDescription();
+        res.stock = b.getStock();
+        res.availableStock = b.getAvailableStock();
+        res.status = b.getAvailableStock() > 0 ? "DISPONIBLE" : "AGOTADO";
+
+        if (b.getCategoryId() != null) {
+            var cat = categoryRepo.findById(b.getCategoryId());
+            if (cat != null)
+                res.categoryName = cat.getName();
         }
-        if (request.author == null || request.author.trim().isEmpty()) {
-            throw new IllegalArgumentException("El autor del libro es obligatorio");
-        }
-        // Validaciones adicionales (ISBN, Año, etc.) irían aquí
+
+        return res;
     }
 }

@@ -7,9 +7,7 @@ public class Author {
     private String biography;
     private boolean isPrimary;
 
-    // Constructors, getters, and setters
-    public Author() {
-    }
+    public Author() {}
 
     public long getAuthorId() {
         return authorId;
@@ -18,15 +16,19 @@ public class Author {
     public void setAuthorId(long authorId) {
         this.authorId = authorId;
     }
+
     public String getFirstName() {
         return firstName;
     }
+
     public void setFirstName(String firstName) {
         this.firstName = firstName;
     }
+
     public String getLastName() {
         return lastName;
     }
+
     public void setLastName(String lastName) {
         this.lastName = lastName;
     }
@@ -38,9 +40,11 @@ public class Author {
     public void setBiography(String biography) {
         this.biography = biography;
     }
+
     public boolean isPrimary() {
         return isPrimary;
     }
+
     public void setIsPrimary(boolean isPrimary) {
         this.isPrimary = isPrimary;
     }
