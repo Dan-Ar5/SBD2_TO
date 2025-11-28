@@ -1,20 +1,12 @@
 package com.library.auth.validation.activate;
 
-import java.util.ArrayList;
-import java.util.List;
+import com.library.common.validation.CompositeValidator;
+import com.library.users.repository.IUserRepository;
 
-public class CompositeActivationValidator implements ActivationValidator {
-    private final List<ActivationValidator> validators = new ArrayList<>();
+public class CompositeActivationValidator extends CompositeValidator<Long> {
 
-    public CompositeActivationValidator add(ActivationValidator validator) {
-        validators.add(validator);
-        return this;
-    }
-
-    @Override
-    public void validate(long userId) {
-        for (ActivationValidator validator : validators) {
-            validator.validate(userId);
-        }
+    public CompositeActivationValidator(IUserRepository userRepo) {
+        this.add(new UserExistsValidator(userRepo))
+                .add(new UserNotAlreadyEnabledValidator(userRepo));
     }
 }

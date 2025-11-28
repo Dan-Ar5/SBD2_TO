@@ -1,5 +1,7 @@
 package com.library.users.model;
 
+import java.time.LocalDateTime;
+
 public class User {
     private long userId;
     private String firstName;
@@ -11,11 +13,13 @@ public class User {
     private String profileImage;
     private boolean enabled;
     private boolean suspended;
+    private int strikes;
     private boolean acceptedTerms;
     private boolean emailRecommendations;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
-    public User() {
-    }
+    public User() {}
 
     public long getUserId() {
         return userId;
@@ -97,6 +101,14 @@ public class User {
         this.suspended = suspended;
     }
 
+    public int getStrikes() {
+        return strikes;
+    }
+
+    public void setStrikes(int strikes) {
+        this.strikes = strikes;
+    }
+
     public boolean isAcceptedTerms() {
         return acceptedTerms;
     }
@@ -111,5 +123,21 @@ public class User {
 
     public void setEmailRecommendations(boolean emailRecommendations) {
         this.emailRecommendations = emailRecommendations;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

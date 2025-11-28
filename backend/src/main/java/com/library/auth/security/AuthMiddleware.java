@@ -1,52 +1,55 @@
 package com.library.auth.security;
 
-import com.auth0.jwt.JWT;
+import java.util.Map;
+
+import com.library.common.exception.ForbiddenException;
+import com.library.common.exception.UnauthorizedException;
 import com.sun.net.httpserver.HttpExchange;
 
 public class AuthMiddleware {
-    public static long requireAuth(HttpExchange ex) {
 
-        String auth = ex.getRequestHeaders().getFirst("Authorization");
+    private static final String HEADER_AUTH = "Authorization";
+    private static final String PREFIX_BEARER = "Bearer ";
 
-        if (auth == null || !auth.startsWith("Bearer ")) {
-            throw new RuntimeException("Token requerido");
-        }
+    private final JwtTokenService jwtService;
 
-        String token = auth.substring(7);
-
-        return JWTUtil.validateTokenAndGetUserId(token);
+    public AuthMiddleware(JwtTokenService jwtService) {
+        this.jwtService = jwtService;
     }
 
-    public static long requireRole(HttpExchange ex, long requiredRole) {
+    public long requireAuth(HttpExchange ex) {
+        String token = extractToken(ex);
+        return jwtService.validateTokenAndGetUserId(token);
+    }
 
-        String auth = ex.getRequestHeaders().getFirst("Authorization");
+    public long requireRole(HttpExchange ex, long requiredRole) {
+        String token = extractToken(ex);
 
-        if (auth == null || !auth.startsWith("Bearer "))
-            throw new RuntimeException("No autorizado");
+        Map<String, Object> authInfo = jwtService.extractAuthInfo(token);
 
-        String token = auth.substring(7);
+        long roleId = (long) authInfo.get("roleId");
+        long userId = (long) authInfo.get("userId");
 
-        var decoded = JWT.decode(token);
-        long role = decoded.getClaim("roleId").asLong();
-        long userId = Long.parseLong(decoded.getSubject());
-
-        if (role != requiredRole) {
-            throw new RuntimeException("No tienes permisos (solo ADMIN)");
+        if (roleId != requiredRole) {
+            throw new ForbiddenException("Acceso denegado: No tienes los permisos necesarios.");
         }
 
         return userId;
     }
 
-    public static long getRoleFromToken(HttpExchange ex) {
+    public long getRoleFromToken(HttpExchange ex) {
+        String token = extractToken(ex);
+        Map<String, Object> authInfo = jwtService.extractAuthInfo(token);
+        return (long) authInfo.get("roleId");
+    }
 
-        String auth = ex.getRequestHeaders().getFirst("Authorization");
+    private static String extractToken(HttpExchange ex) {
+        String auth = ex.getRequestHeaders().getFirst(HEADER_AUTH);
 
-        if (auth == null || !auth.startsWith("Bearer "))
-            throw new RuntimeException("No autorizado");
+        if (auth == null || !auth.startsWith(PREFIX_BEARER)) {
+            throw new UnauthorizedException("Token de autorización requerido o formato inválido.");
+        }
 
-        String token = auth.substring(7);
-
-        var decoded = JWT.decode(token);
-        return decoded.getClaim("roleId").asLong();
+        return auth.substring(PREFIX_BEARER.length());
     }
 }

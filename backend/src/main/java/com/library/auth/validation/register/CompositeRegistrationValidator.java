@@ -1,22 +1,18 @@
 package com.library.auth.validation.register;
 
-import java.util.ArrayList;
-import java.util.List;
-
+import com.library.common.validation.CompositeValidator;
 import com.library.auth.dto.register.RegisterRequest;
+import com.library.users.repository.IUserRepository;
 
-public class CompositeRegistrationValidator implements RegistrationValidator {
-    private final List<RegistrationValidator> validators = new ArrayList<>();
+public class CompositeRegistrationValidator extends CompositeValidator<RegisterRequest> {
 
-    public CompositeRegistrationValidator add(RegistrationValidator validator) {
-        validators.add(validator);
-        return this;
-    }
-
-    @Override
-    public void validate(RegisterRequest req) {
-        for (RegistrationValidator validator : validators) {
-            validator.validate(req);
-        }
+    public CompositeRegistrationValidator(IUserRepository userRepo) {
+        this.add(new TermsAcceptedValidator())
+                .add(new MandatoryFieldsValidator())
+                .add(new EmailFormatValidator())
+                .add(new EmailUniqueValidator(userRepo))
+                .add(new DniUniqueValidator(userRepo))
+                .add(new PasswordComplexityValidator())
+                .add(new PasswordMatchValidator());
     }
 }

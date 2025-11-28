@@ -1,30 +1,31 @@
 package com.library.users.model;
 
-public class Role {
-    private long roleID;
-    private String name;
-    private String description;
+public enum Role {
+    ADMIN(1, "ADMIN"),
+    USER(2, "USER");
 
-    public Role() {
+    private final long roleId;
+    private final String role;
+
+    Role(long roleId, String role) {
+        this.roleId = roleId;
+        this.role = role;
     }
 
-    public long getRoleID() {
-        return roleID;
+    public long getRoleId() {
+        return roleId;
     }
 
-    public void setRoleID(long roleID) {
-        this.roleID = roleID;
+    public String getRole() {
+        return role;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getDescription() {
-        return description;
+    public static Role fromRoleId(long id) {
+        for (Role role : values()) {
+            if (role.roleId == id) {
+                return role;
+            }
+        }
+        throw new IllegalArgumentException("Rol no válido Id: " + id);
     }
 }
