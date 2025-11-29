@@ -110,6 +110,7 @@ CREATE TABLE IF NOT EXISTS book_authors (
     FOREIGN KEY (author_id) REFERENCES authors(author_id) ON DELETE CASCADE
 );
 
+-- Table for Loans
 CREATE TABLE IF NOT EXISTS loans (
     loan_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
@@ -124,6 +125,7 @@ CREATE TABLE IF NOT EXISTS loans (
     INDEX idx_status (status)
 );
 
+-- Table for Suspensions
 CREATE TABLE IF NOT EXISTS suspensions (
     suspension_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
