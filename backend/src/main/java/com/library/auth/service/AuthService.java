@@ -268,7 +268,7 @@ public class AuthService {
         resp.lastName = u.getLastName();
         resp.dni = u.getDni();
         resp.profileImage = u.getProfileImage();
-        resp.role = String.valueOf(u.getRoleId());
+        resp.role = Role.fromRoleId(u.getRoleId()).getRole();
         resp.enabled = u.isEnabled();
         resp.suspended = u.isSuspended();
         resp.acceptedTerms = u.isAcceptedTerms();

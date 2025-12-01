@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Notificación de Suspensión</title>
+    <style>
+        body {
+            background-color: #f4f7f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #444;
+        }
+
+        .wrapper {
+            width: 100%;
+            background-color: #f4f7f6;
+            padding-bottom: 40px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            margin-top: 40px;
+        }
+
+        .header {
+            background-color: #DC2626;
+            /* Rojo para alertas */
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #fff;
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .content {
+            padding: 40px 30px;
+        }
+
+        .info-box {
+            background-color: #FEF2F2;
+            border-left: 4px solid #DC2626;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        .info-item {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .label {
+            font-weight: bold;
+            color: #991B1B;
+            display: block;
+        }
+
+        .footer {
+            background-color: #f9fafb;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrapper">
+        <div class="container">
+            <div class="header">
+                <h1>Biblioteca Nova</h1>
+            </div>
+            <div class="content">
+                <h2>Cuenta Suspendida Temporalmente</h2>
+                <p>Hola {{firstName}},</p>
+                <p>Lamentamos informarte que tu cuenta ha sido suspendida debido al incumplimiento de nuestras normas.
+                </p>
+
+                <div class="info-box">
+                    <div class="info-item">
+                        <span class="label">Motivo:</span>
+                        {{reason}}
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Fecha de Inicio:</span>
+                        {{startDate}}
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Fecha de Fin:</span>
+                        {{endDate}}
+                    </div>
+                </div>
+
+                <p>Durante este periodo no podrás realizar nuevos préstamos. Si consideras que esto es un error,
+                    contacta con administración.</p>
+            </div>
+            <div class="footer">
+                &copy; 2024 Biblioteca Nova Digital.
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

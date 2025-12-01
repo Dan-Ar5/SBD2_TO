@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100" fill="none">
+    <circle cx="50" cy="50" r="45" stroke="#465FFF" stroke-width="5" />
+
+    <g stroke="#465FFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <path
+            d="M25 40 C35 40, 45 45, 50 50 C55 45, 65 40, 75 40 V75 C65 75, 55 80, 50 85 C45 80, 35 75, 25 75 V40 Z"
+            fill="none" />
+        <path d="M50 50 V85" />
+        <path d="M30 35 C40 30, 60 30, 70 35" stroke-width="3" />
+    </g>
+
+    <circle cx="50" cy="25" r="4" fill="#EF4444" />
+</svg>

@@ -28,8 +28,10 @@ import com.library.books.service.CategoryService;
 import com.library.common.config.Config;
 import com.library.common.http.Router;
 import com.library.common.storage.ImageService;
+import com.library.users.controller.UserController;
 import com.library.users.repository.IUserRepository;
 import com.library.users.repository.UserRepository;
+import com.library.users.service.UserService;
 import com.sun.net.httpserver.HttpServer;
 
 public class App {
@@ -58,17 +60,19 @@ public class App {
             CategoryService categoryService = new CategoryService(categoryRepo);
             AuthorService authorService = new AuthorService(authorRepo);
             BookService bookService = new BookService(bookRepo, categoryRepo, authorRepo, imageService);
+            UserService userService = new UserService(userRepo, resetRepo, jwtTokenService);
 
             AuthController authController = new AuthController(authService, authMiddleware);
             CategoryController categoryController = new CategoryController(categoryService, authMiddleware);
             AuthorController authorController = new AuthorController(authorService, authMiddleware);
             BookController bookController = new BookController(bookService, authMiddleware);
+            UserController userController = new UserController(userService, authMiddleware);
 
             // Create HTTP server
             HttpServer server = HttpServer.create(new InetSocketAddress(host, port), 0);
 
             // Register routes
-            Router.registerRoutes(server, authController, categoryController, authorController, bookController);
+            Router.registerRoutes(server, authController, categoryController, authorController, bookController, userController);
 
             server.setExecutor(Executors.newFixedThreadPool(10));
             server.start();
