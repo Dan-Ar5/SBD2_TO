@@ -199,8 +199,25 @@ public List<Loan> getLoansByUser(long userId, String status) {
 
         loan.setStatus(rs.getString("status"));
 
-        loan.setBookTitle(rs.getString("book_title"));
-        loan.setBookPublicationYear(rs.getInt("book_publication_year"));
+        // Solo establecer estos campos si existen en el ResultSet (cuando se hace JOIN con books)
+        try {
+            String bookTitle = rs.getString("book_title");
+            if (bookTitle != null) {
+                loan.setBookTitle(bookTitle);
+            }
+        } catch (SQLException e) {
+            // Campo no existe, ignorar
+        }
+
+        try {
+            int publicationYear = rs.getInt("book_publication_year");
+            if (!rs.wasNull()) {
+                loan.setBookPublicationYear(publicationYear);
+            }
+        } catch (SQLException e) {
+            // Campo no existe, ignorar
+        }
+
         return loan;
     }
 }

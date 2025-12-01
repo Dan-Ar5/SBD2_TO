@@ -17,6 +17,8 @@ import ResetPassword from "./pages/AuthPages/ResetPassword";
 import UserProfiles from "./pages/UserProfiles";
 import MyLoans from "./pages/MyLoans";
 import AdminUsersPage from "./pages/AdminUsersPage";
+import Catalog from "./pages/Catalog/Catalog";
+import BookDetail from "./pages/BookDetail";
 
 
 export default function App() {
@@ -28,7 +30,8 @@ export default function App() {
                 <Route element={<UserLayout />}>
                     <Route path="/" element={<>Home</>} />
                     <Route path="/profile" element={<UserProfiles />} />
-                    <Route path="/catalog" element={<>Catalog</>} />
+                    <Route path="/catalog" element={<Catalog />} />
+                    <Route path="/book/:id" element={<BookDetail />} />
                     <Route path="/my-loans" element={<MyLoans />} />
                 </Route>
 

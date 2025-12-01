@@ -16,12 +16,7 @@ export type NavItem = {
 }
 
 export const userNavItems: NavItem[] = [
-    {
-        name: "Inicio",
-        path: "/",
-        icon: <GridIcon />,
-        requiresAuth: false
-    },
+    
     {
         name: "Mis Préstamos",
         path: "/my-loans",
