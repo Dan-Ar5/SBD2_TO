@@ -7,6 +7,8 @@ import com.library.books.controller.CategoryController;
 import com.library.loans.controller.LoanController;
 import com.library.books.controller.AuthorController;
 import com.library.books.controller.BookController;
+import com.library.books.controller.CategoryController;
+import com.library.users.controller.UserController;
 import com.sun.net.httpserver.HttpServer;
 
 
@@ -18,8 +20,8 @@ public class Router {
             CategoryController categoryController,
             AuthorController authorController,
             BookController bookController,
-            LoanController loanController
-            ) {
+            LoanController loanController,
+            UserController userController) {
 
         CorsMiddleware cors = CorsMiddleware.getInstance();
         RequestLoggerMiddleware logger = RequestLoggerMiddleware.getInstance();
@@ -36,6 +38,9 @@ public class Router {
         server.createContext("/api/books", new GlobalExceptionHandler(bookController))
                 .getFilters().addAll(List.of(cors, logger));
         server.createContext("/api/loans", new GlobalExceptionHandler(loanController))
+                .getFilters().addAll(List.of(cors, logger));
+
+        server.createContext("/api/users", new GlobalExceptionHandler(userController))
                 .getFilters().addAll(List.of(cors, logger));
     }
 }
