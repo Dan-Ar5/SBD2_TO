@@ -120,29 +120,59 @@ public class LoanRepository implements ILoanRepository {
 
 
     @Override
-    public List<Loan> getLoansByUser(long userId, String status) {
-        List<Loan> loans = new ArrayList<>();
-        String sql = "SELECT * FROM loans WHERE user_id = ?";
-        if (status != null && !status.isEmpty()) {
-            sql += " AND status = ?";
-        }
-        sql += " ORDER BY checkout_date DESC";
+public List<Loan> getLoansByUser(long userId, String status) {
+    List<Loan> loans = new ArrayList<>();
 
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
-            stmt.setLong(1, userId);
-            if (status != null && !status.isEmpty()) {
-                stmt.setString(2, status);
-            }
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    loans.add(extractLoanFromResultSet(rs));
-                }
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("Error al obtener préstamos del usuario", e);
-        }
-        return loans;
+    String sql = """
+        SELECT 
+            l.loan_id,
+            l.user_id,
+            l.book_id,
+            l.checkout_date,
+            l.due_date,
+            l.return_date,
+            l.status,
+            b.title AS book_title,
+            b.publication_year AS book_publication_year
+        FROM loans l
+        JOIN books b ON l.book_id = b.book_id
+        WHERE 1=1
+    """;
+
+    if (userId > 0) {
+        sql += " AND l.user_id = ?";
     }
+
+    if (status != null && !status.isEmpty()) {
+        sql += " AND l.status = ?";
+    }
+
+    sql += " ORDER BY l.checkout_date DESC";
+
+    try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+        int index = 1;
+
+        if (userId > 0) {
+            stmt.setLong(index++, userId);
+        }
+
+        if (status != null && !status.isEmpty()) {
+            stmt.setString(index++, status);
+        }
+
+        try (ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                loans.add(extractLoanFromResultSet(rs));
+            }
+        }
+    } catch (SQLException e) {
+        throw new DataAccessException("Error al obtener préstamos del usuario", e);
+    }
+
+    return loans;
+}
+
+
 
     @Override
     public boolean updateDueDate(long loanId, LocalDateTime newDueDate) {
@@ -168,6 +198,9 @@ public class LoanRepository implements ILoanRepository {
         if (returnTs != null) loan.setReturnDate(returnTs.toLocalDateTime());
 
         loan.setStatus(rs.getString("status"));
+
+        loan.setBookTitle(rs.getString("book_title"));
+        loan.setBookPublicationYear(rs.getInt("book_publication_year"));
         return loan;
     }
 }

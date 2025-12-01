@@ -11,6 +11,8 @@ public class Loan {
     private LocalDateTime returnDate;
     private String status; // "ACTIVE" o "RETURNED"
 
+    private String bookTitle;
+    private Integer bookPublicationYear;
     // Getters y setters
     public long getLoanId() { return loanId; }
     public void setLoanId(long loanId) { this.loanId = loanId; }
@@ -32,4 +34,12 @@ public class Loan {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getBookTitle() { return bookTitle; }
+    public void setBookTitle(String bookTitle) { this.bookTitle = bookTitle; }
+
+    public Integer getBookPublicationYear() { return bookPublicationYear; }
+    public void setBookPublicationYear(Integer bookPublicationYear) {
+        this.bookPublicationYear = bookPublicationYear;
+    }
 }
