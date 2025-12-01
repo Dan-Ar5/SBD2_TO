@@ -80,19 +80,44 @@ public class LoanRepository implements ILoanRepository {
 
     @Override
     public int incrementStrikes(long userId) {
-        try {
-            String sql = "SELECT COUNT(*) FROM loans WHERE user_id = ? AND status = 'RETURNED' AND return_date > due_date";
-            try (PreparedStatement stmt = connection.prepareStatement(sql)) {
-                stmt.setLong(1, userId);
-                try (ResultSet rs = stmt.executeQuery()) {
-                    if (rs.next()) return rs.getInt(1);
+    String sqlUpdateStrikes = "UPDATE users SET strikes = strikes + 1 WHERE user_id = ?";
+    String sqlSelectStrikes = "SELECT strikes FROM users WHERE user_id = ?";
+    String sqlSuspendUser = "UPDATE users SET suspended = 1, strikes = 0 WHERE user_id = ?";
+
+    try {
+        // Incrementar strikes
+        try (PreparedStatement stmt = connection.prepareStatement(sqlUpdateStrikes)) {
+            stmt.setLong(1, userId);
+            stmt.executeUpdate();
+        }
+
+        int currentStrikes = 0;
+
+        // Obtener el nuevo valor de strikes
+        try (PreparedStatement stmt = connection.prepareStatement(sqlSelectStrikes)) {
+            stmt.setLong(1, userId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    currentStrikes = rs.getInt("strikes");
                 }
             }
-        } catch (SQLException e) {
-            throw new DataAccessException("Error al contar strikes del usuario", e);
         }
-        return 0;
+
+        // Si los strikes son 3 o más, suspender usuario y reiniciar strikes
+        if (currentStrikes >= 3) {
+            try (PreparedStatement stmt = connection.prepareStatement(sqlSuspendUser)) {
+                stmt.setLong(1, userId);
+                stmt.executeUpdate();
+            }
+        }
+
+        return currentStrikes;
+
+    } catch (SQLException e) {
+        throw new DataAccessException("Error al incrementar strikes", e);
     }
+}
+
 
     @Override
     public List<Loan> getLoansByUser(long userId, String status) {

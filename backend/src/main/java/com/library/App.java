@@ -84,7 +84,7 @@ public class App {
             HttpServer server = HttpServer.create(new InetSocketAddress(host, port), 0);
 
             // Register routes
-            Router.registerRoutes(server, authController, categoryController, authorController, bookController,userController, loanController);
+            Router.registerRoutes(server, authController, categoryController, authorController, bookController,loanController,userController);
 
             server.setExecutor(Executors.newFixedThreadPool(10));
             server.start();
