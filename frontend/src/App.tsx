@@ -15,6 +15,9 @@ import Activate from "./pages/AuthPages/ActivatePage";
 import ForgotPassword from "./pages/AuthPages/ForgotPassword";
 import ResetPassword from "./pages/AuthPages/ResetPassword";
 import UserProfiles from "./pages/UserProfiles";
+import MyLoans from "./pages/MyLoans";
+import AdminUsersPage from "./pages/AdminUsersPage";
+
 
 export default function App() {
     return (
@@ -26,6 +29,7 @@ export default function App() {
                     <Route path="/" element={<>Home</>} />
                     <Route path="/profile" element={<UserProfiles />} />
                     <Route path="/catalog" element={<>Catalog</>} />
+                    <Route path="/my-loans" element={<MyLoans />} />
                 </Route>
 
                 {/* Admin Routes */}
@@ -38,7 +42,7 @@ export default function App() {
                         <Route path="publishers" element={<>Publishers</>} />
                         <Route path="loans" element={<>Loans</>} />
                         <Route path="returns" element={<>Returns</>} />
-                        <Route path="users" element={<>Users</>} />
+                        <Route path="users" element={<AdminUsersPage />} />
                         <Route path="fines" element={<>Fines</>} />
                         <Route path="reports" element={<>Reports</>} />
                     </Route>
