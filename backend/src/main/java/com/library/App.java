@@ -31,6 +31,12 @@ import com.library.common.storage.ImageService;
 import com.library.users.repository.IUserRepository;
 import com.library.users.repository.UserRepository;
 import com.sun.net.httpserver.HttpServer;
+import com.library.loans.controller.LoanController;
+import com.library.loans.service.LoanService;
+import com.library.loans.repository.ILoanRepository;
+import com.library.loans.repository.ISuspensionRepository;
+import com.library.loans.repository.LoanRepository;
+import com.library.loans.repository.SuspensionRepository;
 
 public class App {
     public static void main(String[] args) {
@@ -64,11 +70,17 @@ public class App {
             AuthorController authorController = new AuthorController(authorService, authMiddleware);
             BookController bookController = new BookController(bookService, authMiddleware);
 
+            ISuspensionRepository suspensionRepo = new SuspensionRepository();
+            ILoanRepository loanRepo = new LoanRepository();
+            LoanService loanService = new LoanService(loanRepo, suspensionRepo);
+
+            LoanController loanController = new LoanController(loanService, (SuspensionRepository) suspensionRepo, authMiddleware);
+
             // Create HTTP server
             HttpServer server = HttpServer.create(new InetSocketAddress(host, port), 0);
 
             // Register routes
-            Router.registerRoutes(server, authController, categoryController, authorController, bookController);
+            Router.registerRoutes(server, authController, categoryController, authorController, bookController,loanController);
 
             server.setExecutor(Executors.newFixedThreadPool(10));
             server.start();
