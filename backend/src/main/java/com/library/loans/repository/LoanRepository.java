@@ -1,0 +1,148 @@
+package com.library.loans.repository;
+
+import com.library.loans.model.Loan;
+import com.library.common.db.DBConnection;
+import com.library.common.exception.DataAccessException;
+
+import java.sql.*;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class LoanRepository implements ILoanRepository {
+
+    private final Connection connection;
+
+    public LoanRepository() throws SQLException {
+        this.connection = DBConnection.getConnection();
+    }
+
+    @Override
+    public Optional<Loan> getActiveLoanByBookId(long bookId) {
+        String sql = "SELECT * FROM loans WHERE book_id = ? AND status = 'ACTIVE'";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setLong(1, bookId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(extractLoanFromResultSet(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Error al buscar préstamo activo por ID de libro", e);
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<Loan> getLoanById(long loanId) {
+        String sql = "SELECT * FROM loans WHERE loan_id = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setLong(1, loanId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(extractLoanFromResultSet(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Error al buscar préstamo por ID", e);
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public boolean insertLoan(Loan loan) {
+        String sql = "INSERT INTO loans (user_id, book_id, checkout_date, due_date, status) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setLong(1, loan.getUserId());
+            stmt.setLong(2, loan.getBookId());
+            stmt.setTimestamp(3, Timestamp.valueOf(loan.getCheckoutDate()));
+            stmt.setTimestamp(4, Timestamp.valueOf(loan.getDueDate()));
+            stmt.setString(5, loan.getStatus());
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException("Error al insertar préstamo", e);
+        }
+    }
+
+    @Override
+    public boolean updateLoanStatus(long loanId, String newStatus, LocalDateTime returnDate) {
+        String sql = "UPDATE loans SET status = ?, return_date = ? WHERE loan_id = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setString(1, newStatus);
+            stmt.setTimestamp(2, Timestamp.valueOf(returnDate));
+            stmt.setLong(3, loanId);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException("Error al actualizar estado del préstamo", e);
+        }
+    }
+
+    @Override
+    public int incrementStrikes(long userId) {
+        try {
+            String sql = "SELECT COUNT(*) FROM loans WHERE user_id = ? AND status = 'RETURNED' AND return_date > due_date";
+            try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+                stmt.setLong(1, userId);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Error al contar strikes del usuario", e);
+        }
+        return 0;
+    }
+
+    @Override
+    public List<Loan> getLoansByUser(long userId, String status) {
+        List<Loan> loans = new ArrayList<>();
+        String sql = "SELECT * FROM loans WHERE user_id = ?";
+        if (status != null && !status.isEmpty()) {
+            sql += " AND status = ?";
+        }
+        sql += " ORDER BY checkout_date DESC";
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setLong(1, userId);
+            if (status != null && !status.isEmpty()) {
+                stmt.setString(2, status);
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    loans.add(extractLoanFromResultSet(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Error al obtener préstamos del usuario", e);
+        }
+        return loans;
+    }
+
+    @Override
+    public boolean updateDueDate(long loanId, LocalDateTime newDueDate) {
+        String sql = "UPDATE loans SET due_date = ? WHERE loan_id = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setTimestamp(1, Timestamp.valueOf(newDueDate));
+            stmt.setLong(2, loanId);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException("Error al actualizar fecha de vencimiento del préstamo", e);
+        }
+    }
+    
+    private Loan extractLoanFromResultSet(ResultSet rs) throws SQLException {
+        Loan loan = new Loan();
+        loan.setLoanId(rs.getLong("loan_id"));
+        loan.setUserId(rs.getLong("user_id"));
+        loan.setBookId(rs.getLong("book_id"));
+        loan.setCheckoutDate(rs.getTimestamp("checkout_date").toLocalDateTime());
+        loan.setDueDate(rs.getTimestamp("due_date").toLocalDateTime());
+
+        Timestamp returnTs = rs.getTimestamp("return_date");
+        if (returnTs != null) loan.setReturnDate(returnTs.toLocalDateTime());
+
+        loan.setStatus(rs.getString("status"));
+        return loan;
+    }
+}
