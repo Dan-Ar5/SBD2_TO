@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 
+
 import {
     ChevronDownIcon,
     HorizontaLDots,
@@ -198,7 +199,7 @@ const AppSidebar: React.FC = () => {
                             />
                             <img
                                 className="hidden dark:block"
-                                src="./images/logo/logo-dark.svg"
+                                src="/images/logo/logo-dark.svg"
                                 alt="Logo"
                                 width={150}
                                 height={40}
@@ -206,7 +207,7 @@ const AppSidebar: React.FC = () => {
                         </>
                     ) : (
                         <img
-                            src="./images/logo/logo-icon.svg"
+                            src="/images/logo/logo-icon.svg"
                             alt="Logo"
                             width={32}
                             height={32}

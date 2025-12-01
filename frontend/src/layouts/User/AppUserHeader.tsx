@@ -1,18 +1,20 @@
 import React from "react";
 import { Link, useLocation } from "react-router";
-import { ThemeToggleButton } from "../../components/common/ThemeToggleButton";
-import NotificationDropdown from "../../components/header/NotificationDropdown";
-import UserDropdown from "../../components/header/UserDropdown";
+import { ThemeToggleButton } from "@components/common/ThemeToggleButton";
+import NotificationDropdown from "@components/header/NotificationDropdown";
+import UserDropdown from "@components/header/UserDropdown";
 import { useSidebar } from "../../context/SidebarContext";
 import { GridIcon } from "../../icons";
 import { userNavItems } from "../../layouts/common/menuData";
+import { useAppSelector } from "../../hooks/reduxHooks";
 
 const AppUserHeader: React.FC = () => {
     const { toggleMobileSidebar } = useSidebar();
     const location = useLocation();
 
-    const isAuthenticated = false;
-    const userRole = 'admin';
+    const { user } = useAppSelector((state) => state.auth);
+    const { isAuthenticated } = useAppSelector((state) => state.auth);
+    const role = user?.role;
 
     const visibleNavItems = userNavItems.filter(item => {
         return !(item.requiresAuth && !isAuthenticated)
@@ -66,7 +68,7 @@ const AppUserHeader: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3 2xsm:gap-4">
-                    {isAuthenticated && userRole === 'admin' && (
+                    {isAuthenticated && role === 'ADMIN' && (
                         <Link
                             to="/admin"
                             className="hidden sm:flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-brand-500 bg-brand-50 rounded-lg border border-brand-100 hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-400 dark:border-brand-500/20 dark:hover:bg-brand-500/25 transition-all"
@@ -77,10 +79,12 @@ const AppUserHeader: React.FC = () => {
                     )}
 
                     <ThemeToggleButton />
-                    <NotificationDropdown />
 
                     {isAuthenticated ? (
-                        <UserDropdown />
+                        <>
+                            <NotificationDropdown />
+                            <UserDropdown />
+                        </>
                     ) : (
                         <div className="flex items-center gap-2 sm:gap-4">
                             <Link
