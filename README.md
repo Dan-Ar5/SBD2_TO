@@ -4,11 +4,12 @@
 
 | Integrante | Grupo Teo | Grupo Lab | % Participación |
 |------------|-----------------|-----------------|-----------------|
-| **Bedregal Pérez, Daniel** | **C** | **A** | **100%** |
+| **Bedregal Pérez, Daniel** | **C** | **A** | **20%** |
 | **Choquecondo Aspilcueta, Daniela Mabel** | **C** | **C** | **20%** |
-| **Diaz Ticona, Sebastian** | **C** | **C** | **0%** |
+| **Diaz Ticona, Sebastian** | **C** | **C** | **24%** |
 | **Viviano Bustamante, Adrian Uriel** | **C** | **C** | **18%** |
-| **Zuñiga Villacorta, Peter Sebastian** | **C** | **C** | **0%** |
+| **Zuñiga Villacorta, Peter Sebastian** | **C** | **C** | **18%** |
+|Total|||**100%**|
 
 ---
 
