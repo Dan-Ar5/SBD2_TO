@@ -2,13 +2,13 @@
 
 ## 👥 Equipo de Desarrollo
 
-| Integrante |  % Participación |
-|------------|-----------------|
-| **Bedregal Pérez, Daniel** | **0%** |
-| **Choquecondo Aspilcueta, Daniela Mabel** | **0%** |
-| **Diaz Ticona, Sebastian** | **0%** |
-| **Viviano Bustamante, Adrian Uriel** | **20%** |
-| **Zuñiga Villacorta, Peter Sebastian** | **0%** |
+| Integrante | Grupo Teo | Grupo Lab | % Participación |
+|------------|-----------------|-----------------|-----------------|
+| **Bedregal Pérez, Daniel** | **C** | **A** | **0%** |
+| **Choquecondo Aspilcueta, Daniela Mabel** | **C** | **C** | **0%** |
+| **Diaz Ticona, Sebastian** | **C** | **C** | **0%** |
+| **Viviano Bustamante, Adrian Uriel** | **C** | **C** | **20%** |
+| **Zuñiga Villacorta, Peter Sebastian** | **C** | **C** | **0%** |
 
 ---
 
