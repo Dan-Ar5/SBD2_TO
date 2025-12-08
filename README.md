@@ -7,7 +7,7 @@
 | **Bedregal Pérez, Daniel** | **0%** |
 | **Choquecondo Aspilcueta, Daniela Mabel** | **0%** |
 | **Diaz Ticona, Sebastian** | **0%** |
-| **Viviano Bustamante, Adrian Uriel** | **0%** |
+| **Viviano Bustamante, Adrian Uriel** | **20%** |
 | **Zuñiga Villacorta, Peter Sebastian** | **0%** |
 
 ---
