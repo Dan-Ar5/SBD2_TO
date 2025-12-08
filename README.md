@@ -1,133 +1,119 @@
-# Sistema de Biblioteca Digital
+# Sistema de Biblioteca Digital (SBD2)
 
-## Integrantes:
-- Bedregal Pérez, Daniel
-- Choquecondo Aspilcueta, Daniela Mabel
-- Diaz Ticona, Sebastian
-- Viviano Bustamante, Adrian Uriel
-- Zuñiga Villacorta, Peter Sebastian
+## 👥 Equipo de Desarrollo
+
+| Integrante |  % Participación |
+|------------|-----------------|
+| **Bedregal Pérez, Daniel** | **0%** |
+| **Choquecondo Aspilcueta, Daniela Mabel** | **0%** |
+| **Diaz Ticona, Sebastian** | **0%** |
+| **Viviano Bustamante, Adrian Uriel** | **0%** |
+| **Zuñiga Villacorta, Peter Sebastian** | **0%** |
 
 ---
 
-## Contexto General del Proyecto
+## 📘 Contexto del Proyecto
 
 **Nombre del proyecto:** Sistema de Biblioteca Digital
 
-El proyecto **Biblioteca Digital** es una aplicación web desarrollada para gestionar de forma integral los procesos de una biblioteca moderna, incluyendo el **registro de usuarios**, **préstamo y devolución de libros**, **notificaciones automáticas**, y **búsqueda avanzada en el catálogo**.
+El proyecto es una solución de software diseñada bajo una **Arquitectura Cliente-Servidor (RESTful)** que desacopla la lógica de negocio (Backend Java) de la capa de presentación (Frontend React). Utilizando un patrón de acquitectura MVC
 
-La solución implementa **conceptos avanzados de Programación Orientada a Objetos (POO)**, **patrones de diseño** (Factory y Facade) y el **patrón arquitectónico Modelo–Vista–Controlador (MVC)**.
-Además, se incorporan elementos modernos como **multithreading, programación genérica, manejo de excepciones, y lambdas** para asegurar un desarrollo robusto, mantenible y escalable.
-
----
-
-## Objetivo General
-
-Desarrollar una **aplicación web completa** que permita la gestión digital de una biblioteca, aplicando principios de POO avanzada, arquitectura MVC y técnicas modernas de programación.
-El sistema busca optimizar las operaciones bibliotecarias y ofrecer una experiencia intuitiva, rápida y segura a los usuarios finales.
+Esta arquitectura permite gestionar de forma eficiente los procesos de una biblioteca moderna: **autenticación segura**, **gestión de inventario**, **circulación de material** y **administración de usuarios**, garantizando escalabilidad y mantenimiento independiente de cada capa.
 
 ---
 
-## Arquitectura General
+## 🛠 Arquitectura de Software
 
-El proyecto sigue una **arquitectura monolítica modular**, donde cada módulo respeta la estructura MVC (Modelo–Vista–Controlador) y se comunica mediante una **fachada central (`LibraryFacade`)** que coordina la lógica entre módulos.
+El sistema no es un monolito, sino que sigue una arquitectura distribuida comunicada vía HTTP/JSON:
 
-**Capas principales:**
-- **Frontend (React):** interfaz SPA moderna y responsiva.
-- **Backend (Java puro):** servicios RESTful usando `HttpServer` nativo.
-- **Base de datos:** MySQL con conexión vía JDBC.
+### 1. Backend (API RESTful)
+Desarrollado en **Java 17 Standard Edition** sin frameworks empresariales pesados, demostrando dominio del lenguaje y protocolo HTTP.
+* **Core:** `com.library.App` maneja el servidor `HttpServer` nativo.
+* **Persistencia:** JDBC puro con `PreparedStatement` para seguridad y rendimiento.
+* **Estructura:** Modular por dominios (`auth`, `books`, `loans`, `users`).
 
----
-
-## Módulo: Autenticación y Seguridad (`auth/`)
-
-### Funcionalidades principales:
-- Registro de usuarios con correo y contraseña.
-- Inicio de sesión con credenciales locales (**JWT**).
-- Recuperación y cambio de contraseña.
-- Cierre de sesión y manejo de tokens expirados.
-- Desactivación o suspensión de usuarios por administradores.
-
-### Modelos principales:
-
-| Entidad | Descripción breve |
-|----------|-------------------|
-| **User** | Datos del usuario (nombre, correo, contraseña cifrada, rol, estado). |
-| **Role** | Define los roles del sistema (ADMIN, BIBLIOTECARIO, LECTOR). |
-| **AuthToken** | Representa el token JWT emitido para sesiones activas. |
-
-### Servicios principales:
-
-| Servicio | Función |
-|-----------|----------|
-| **AuthService** | Lógica de autenticación, registro, login, logout y refresh. |
-| **EmailService** | Envío de correos de confirmación y recuperación. |
-| **PasswordUtil / JWTUtil** | Cifrado, validación y generación de tokens seguros. |
-
-## Otros Módulos del Sistema
-
-| Módulo | Descripción general |
-|--------|----------------------|
-| **Gestión de Usuarios** | CRUD de usuarios, roles y permisos. |
-| **Catálogo de Libros** | Registro, búsqueda avanzada, carga de imágenes y categorías. |
-| **Préstamos y Reservas** | Solicitud, renovación y devolución de libros. |
-| **Reportes y Estadísticas** | Generación de reportes PDF/Excel y métricas de uso. |
-| **Administración del Sistema** | Panel para bibliotecarios y administradores. |
-| **Notificaciones** | Recordatorios automáticos por correo o interfaz. |
-| **Comunicación y Comunidad** | Comentarios, reseñas y clubes de lectura virtuales. |
+### 2. Frontend (Single Page Application - SPA)
+Construido con **React + TypeScript + Vite**.
+* **Estilos:** TailwindCSS para diseño responsivo.
+* **Estado:** Gestión de sesión y UI mediante Context API.
 
 ---
 
-## Base de Datos
+## 🔐 Módulos Implementados
 
-El sistema utiliza un **modelo relacional** con integridad referencial y contraseñas cifradas.
+### 1. Autenticación y Seguridad (`/auth`)
+Núcleo de seguridad basado en **JWT (JSON Web Tokens)**.
+* **Funcionalidades:** Login, Registro, Activación de cuenta por correo, Recuperación de contraseña.
+* **Seguridad:** Middleware (`AuthMiddleware`) para intercepción y validación de tokens en cada petición.
+* **Validación:** Sistema robusto de validaciones en cadena (`CompositeValidator`).
 
-**Tablas principales:**
-- `users`
-- `roles`
-- `books`
-- `categories`
-- `loans`
-- `notifications`
-- `reviews`
+### 2. Gestión de Catálogo (`/books`)
+Administración del inventario bibliográfico.
+* **Modelos:** `Book`, `Author`, `Category`.
+* **Operaciones:** CRUD completo con validación de reglas de negocio (ej. ISBN único).
 
----
+### 3. Circulación y Préstamos (`/loans`)
+Control del flujo de material.
+* **Préstamos:** Asignación de libros a usuarios con control de fechas.
+* **Sanciones:** Lógica para suspender usuarios morosos (`SuspensionController`).
 
-## Tecnologías y Librerías Principales
-
-| Componente | Tecnología | Descripción |
-|-------------|-------------|--------------|
-| **Frontend** | React + Vite | Interfaz web moderna y responsiva. |
-| **Backend** | Java SE 17 | Implementación REST sin frameworks. |
-| **Base de datos** | MySQL | Persistencia mediante JDBC. |
-| **Seguridad** | JWT | Autenticación segura y moderna. |
-| **Correo** | SMTP (Gmail) | Envío de notificaciones y recuperación. |
-| **Control de versiones** | Git / GitHub | Gestión del repositorio y desarrollo colaborativo. |
+### 4. Gestión de Usuarios (`/users`)
+Administración de la comunidad.
+* **Roles:** Sistema RBAC (Role-Based Access Control) con roles `ADMIN`, `USER`.
+* **Builder:** Creación flexible de usuarios complejos.
 
 ---
 
-## Patrones de Diseño Utilizados
+## 🧱 Patrones de Diseño Utilizados
 
-| Patrón | Tipo | Aplicación |
-|--------|------|------------|
-| **MVC (Modelo–Vista–Controlador)** | Arquitectónico | Base de la estructura en cada módulo. |
-| **Factory Method** | Creacional | Creación de materiales (Book, EBook, Magazine). |
-| **Singleton** | Estructural | Conexión única a la base de datos (`DBConnection`). |
-| **DAO / DTO** | Arquitectónico | Separación entre lógica de negocio y acceso a datos. |
+El código fuente implementa los siguientes patrones GoF y de arquitectura empresarial:
 
----
-
-## Planificación por Semanas
-
-| Semana | Actividades principales |
-|--------|--------------------------|
-| **Semana 1** | Análisis y levantamiento de requerimientos. |
-| **Semana 2** | Implementación de Módulo de Autenticación y Seguridad y Módulo de Gestión de Usuarios. |
-| **Semana 3** | Implementación del resto de Módulos. |
-| **Semana 4** | Implementación de vistas (frontend React). |
-| **Semana 5** | Pruebas, documentación final. |
+| Patrón | Tipo | Ubicación en el Código | Justificación |
+|--------|------|------------------------|---------------|
+| **Builder** | Creacional | `UserBuilder.java` | Facilita la creación de objetos `User` con múltiples atributos opcionales. |
+| **Singleton** | Creacional | `DBConnection.java` | Asegura una única instancia del pool de conexiones a MySQL. |
+| **Repository** | Estructural | `UserRepository`, `BookRepository` | Abstrae la capa de acceso a datos (DAO) de la lógica de negocio. |
+| **DTO** | Arquitectónico | `LoginRequest`, `BookResponse` | Transfiere datos entre subsistemas sin exponer las entidades del dominio. |
+| **Composite** | Estructural | `CompositeValidator.java` | Permite encadenar múltiples validadores como si fueran uno solo. |
+| **Chain of Responsibility**| Comportamiento | `AuthMiddleware` | Procesa las peticiones HTTP en cadena para verificar seguridad antes de llegar al controlador. |
 
 ---
 
-## Impacto Social
+## 💻 Stack Tecnológico
 
-El **Sistema de Biblioteca Digital** busca impulsar la **digitalización educativa y el acceso equitativo a la lectura**, permitiendo a instituciones académicas, comunidades o bibliotecas locales gestionar sus recursos de forma eficiente, segura y accesible desde cualquier dispositivo.
+| Componente | Tecnología |
+|------------|------------|
+| **Lenguaje Backend** | Java 17 (OpenJDK) |
+| **Servidor HTTP** | `com.sun.net.httpserver` (Nativo) |
+| **Base de Datos** | MySQL 8.0 |
+| **Frontend Framework** | React 18 |
+| **Lenguaje Frontend** | TypeScript |
+| **Build Tool** | Maven (Backend) / Vite (Frontend) |
+| **Estilos** | TailwindCSS |
+
+---
+
+## 🚀 Guía de Instalación
+
+### Requisitos previos
+* Java JDK 17+
+* Node.js 18+
+* MySQL Server
+
+### 1. Base de Datos
+Ejecutar el script `backend/src/main/resources/schema.sql` en su instancia de MySQL para crear las tablas y relaciones.
+
+### 2. Backend
+```bash
+cd backend
+# Configurar credenciales de BD en src/main/java/com/library/common/config/Config.java
+mvn clean install
+java -jar target/sbd2-1.0.jar
+```
+
+### 3. Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
